@@ -28,9 +28,11 @@ export default function MagneticButton({
     el.style.transform = "translate3d(0,0,0)";
   };
 
+  const isFullWidth = /\bw-full\b/.test(className);
+
   return (
     <span
-      className="magnetic"
+      className={`magnetic${isFullWidth ? " block w-full" : ""}`}
       onMouseMove={onMove}
       onMouseLeave={onLeave}
       data-magnetic

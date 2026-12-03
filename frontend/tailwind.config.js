@@ -4,12 +4,14 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        ink: "#000000",
+        ink: "#050505",
         paper: "#FFFFFF",
-        smoke: "#A6A6A6",
-        graphite: "#2A2A2A",
+        smoke: "#B0B0B0",
+        muted: "#777777",
+        graphite: "rgba(255, 255, 255, 0.15)",
         surface: "#0A0A0A",
         surface2: "#111111",
+        card: "#171717",
       },
       fontFamily: {
         display: [

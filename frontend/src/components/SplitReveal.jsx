@@ -9,6 +9,7 @@ export default function SplitReveal({
   text,
   as: Tag = "h1",
   className = "",
+  textClassName = "",
   stagger = 0.06,
   delay = 0,
   once = true,
@@ -23,7 +24,7 @@ export default function SplitReveal({
       {words.map((w, i) => (
         <span key={i} className="reveal-mask">
           <motion.span
-            className="inline-block"
+            className={`inline-block ${textClassName}`}
             initial={{ y: "110%" }}
             animate={inView ? { y: 0 } : { y: "110%" }}
             transition={{

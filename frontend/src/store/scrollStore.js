@@ -11,5 +11,7 @@ export const useScrollSignal = create((set) => ({
   velocity: 0, // px/frame — signed
   section: 0, // discrete scene chapter 0..6
   loaded: false,
+  ecosystemActive: false,
+  ecosystemSuppression: 0, // continuous 0..1 crossfade when Ecosystem takes focus
   set: (patch) => set(patch),
 }));

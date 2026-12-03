@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { useForm } from "react-hook-form";
-import { Upload, Check, X, Brain, Users, Target, Sparkles, ArrowRight } from "lucide-react";
-import SplitReveal from "../components/SplitReveal";
+import { Upload, Check, X, Brain, Users, Target, Sparkles, ArrowUpRight } from "lucide-react";
+import PageHero from "../components/PageHero";
 import MagneticButton from "../components/MagneticButton";
 import CareersPrinciples from "../components/CareersPrinciples";
+import TiltCard from "../components/TiltCard";
 import { api, formatApiError } from "../lib/api";
 
 export default function Careers() {
@@ -12,170 +13,159 @@ export default function Careers() {
   const [activeJob, setActiveJob] = useState(null);
 
   useEffect(() => {
-    api.get("/jobs").then((r) => setJobs(Array.isArray(r.data) ? r.data : [])).catch(() => setJobs([]));
+    api
+      .get("/jobs")
+      .then((r) => setJobs(Array.isArray(r.data) ? r.data : []))
+      .catch(() => setJobs([]));
   }, []);
 
-  const cards = [
+  const jobsList = Array.isArray(jobs) ? jobs : [];
+
+  const cultureCards = [
     {
       num: "01",
       title: "Think Deeply",
-      text: "We take time to understand the problem before building the solution. Curiosity, research, and thoughtful experimentation drive our work."
+      text: "We take time to understand the problem before building the solution. Curiosity, research, and thoughtful experimentation drive our work.",
+      Icon: Brain,
     },
     {
       num: "02",
       title: "Build Together",
-      text: "Great ideas grow through collaboration. We work across disciplines, share knowledge openly, and learn from one another."
+      text: "Great ideas grow through collaboration. We work across disciplines, share knowledge openly, and learn from one another.",
+      Icon: Users,
     },
     {
       num: "03",
       title: "Own the Outcome",
-      text: "We trust people to take responsibility for their work. From the first idea to the final result, ownership matters."
+      text: "We trust people to take responsibility for their work. From the first idea to the final result, ownership matters.",
+      Icon: Target,
     },
     {
       num: "04",
       title: "Keep Exploring",
-      text: "Technology never stands still. We encourage continuous learning, experimentation, and the courage to explore what comes next."
-    }
+      text: "Technology never stands still. We encourage continuous learning, experimentation, and the courage to explore what comes next.",
+      Icon: Sparkles,
+    },
   ];
 
-  const jobsList = Array.isArray(jobs) ? jobs : [];
-
   return (
-    <div className="pt-32">
-      <section className="max-w-[1600px] mx-auto px-6 md:px-10 pt-16 pb-20">
-        <div className="text-xs uppercase tracking-[0.25em] text-smoke mb-6">Careers</div>
-        <SplitReveal
-          as="h1"
-          testId="careers-title"
-          text="Life at AINTRIX."
-          className="font-display text-5xl md:text-8xl lg:text-[8vw] tracking-crush leading-[0.94]"
-        />
-        <p className="max-w-2xl mt-10 text-smoke text-lg leading-relaxed">
-          Compound organizations require compound people. We hire generalists with deep specialties,
-          and we compensate for range as much as for depth.
-        </p>
-      </section>
+    <div className="pt-28">
+      <PageHero
+        eyebrow="Careers"
+        title="Life at AINTRIX."
+        titleTestId="careers-title"
+        subtitle="Compound organizations require compound people. We hire generalists with deep specialties, and we compensate for range as much as for depth."
+        indexLabel="Open Opportunities"
+      />
 
       <CareersPrinciples />
 
       {/* Open Roles */}
-      <section className="border-t border-graphite py-24" data-testid="jobs-list">
+      <section className="border-t border-white/[0.15] py-20" data-testid="jobs-list">
         <div className="max-w-[1600px] mx-auto px-6 md:px-10">
-          <div className="flex items-end justify-between mb-14">
+          <div className="flex items-end justify-between mb-12">
             <div>
-              <div className="text-xs uppercase tracking-[0.25em] text-smoke mb-4">Open Roles</div>
-              <h2 className="font-display text-4xl md:text-6xl tracking-crush leading-[0.95]">
+              <div className="text-[11px] font-mono uppercase tracking-[0.28em] text-smoke mb-3 flex items-center gap-3">
+                <span className="w-5 h-px bg-white/50" /> Open Roles
+              </div>
+              <h2 className="font-display text-3xl md:text-5xl tracking-crush leading-[0.98] text-white">
                 {jobsList.length} positions open.
               </h2>
             </div>
           </div>
 
-          <div className="border-t border-graphite">
+          <div className="border-t border-white/[0.15]">
             {jobsList.map((j, i) => (
               <motion.button
                 key={j.id}
                 onClick={() => setActiveJob(j)}
-                initial={{ opacity: 0, y: 30 }}
+                initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
-                transition={{ duration: 0.7, delay: (i % 5) * 0.05 }}
-                className="w-full text-left grid grid-cols-1 md:grid-cols-12 gap-4 py-8 border-b border-graphite group hover:bg-surface transition-colors duration-300"
+                transition={{ duration: 0.65, delay: (i % 5) * 0.05 }}
+                className="w-full text-left grid grid-cols-1 md:grid-cols-12 gap-4 py-7 px-4 border-b border-white/[0.12] group hover:bg-white/[0.04] transition-colors duration-300"
                 data-testid={`job-item-${i}`}
               >
-                <div className="md:col-span-6 font-display text-2xl md:text-3xl tracking-tight2 leading-tight group-hover:text-white text-white">
+                <div className="md:col-span-5 font-display text-xl md:text-2xl tracking-tight2 leading-tight text-white">
                   {j.title}
                 </div>
-                <div className="md:col-span-3 text-smoke text-sm uppercase tracking-[0.2em] self-center">{j.department}</div>
+                <div className="md:col-span-3 text-smoke text-xs font-mono uppercase tracking-[0.2em] self-center">
+                  {j.department}
+                </div>
                 <div className="md:col-span-2 text-smoke text-sm self-center">{j.location}</div>
-                <div className="md:col-span-1 text-smoke text-sm self-center">{j.type}</div>
+                <div className="md:col-span-2 flex items-center justify-between md:justify-end gap-3 text-muted group-hover:text-white text-sm self-center transition-colors">
+                  <span>{j.type}</span>
+                  <ArrowUpRight
+                    size={16}
+                    className="text-white opacity-50 group-hover:opacity-100 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all"
+                  />
+                </div>
               </motion.button>
             ))}
-            {jobsList.length === 0 && <div className="py-8 text-smoke text-sm">No roles listed yet — check back soon.</div>}
+            {jobsList.length === 0 && (
+              <div className="py-8 text-smoke text-sm">
+                No roles listed yet — check back soon.
+              </div>
+            )}
           </div>
         </div>
       </section>
 
       {/* Work Culture */}
-      <section className="border-t border-graphite py-24">
+      <section className="border-t border-white/[0.15] py-20">
         <div className="max-w-[1600px] mx-auto px-6 md:px-10">
-          <div className="text-xs uppercase tracking-[0.25em] text-smoke mb-4">Work Culture</div>
-          <h2 className="font-display text-4xl md:text-6xl tracking-crush leading-[0.95] mb-6">How we work.</h2>
-          <p className="text-smoke text-lg leading-relaxed max-w-3xl mb-16">
-            At AINTRIX, we believe great work comes from curious minds, meaningful collaboration, and the freedom to explore. We value people who think deeply, take ownership, and build with purpose.
+          <div className="text-[11px] font-mono uppercase tracking-[0.28em] text-smoke mb-4 flex items-center gap-3">
+            <span className="w-5 h-px bg-white/50" /> Work Culture
+          </div>
+          <h2 className="font-display text-3xl md:text-5xl tracking-crush leading-[0.98] mb-5 text-white">
+            How we work.
+          </h2>
+          <p className="text-smoke text-base md:text-lg leading-relaxed max-w-3xl mb-14">
+            At AINTRIX, we believe great work comes from curious minds, meaningful collaboration,
+            and the freedom to explore. We value people who think deeply, take ownership, and build
+            with purpose.
           </p>
 
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 [perspective:2000px]">
-            {[
-              {
-                num: "01",
-                title: "Think Deeply",
-                text: "We take time to understand the problem before building the solution. Curiosity, research, and thoughtful experimentation drive our work.",
-                Icon: Brain,
-                rotateY: 10
-              },
-              {
-                num: "02",
-                title: "Build Together",
-                text: "Great ideas grow through collaboration. We work across disciplines, share knowledge openly, and learn from one another.",
-                Icon: Users,
-                rotateY: 4
-              },
-              {
-                num: "03",
-                title: "Own the Outcome",
-                text: "We trust people to take responsibility for their work. From the first idea to the final result, ownership matters.",
-                Icon: Target,
-                rotateY: -4
-              },
-              {
-                num: "04",
-                title: "Keep Exploring",
-                text: "Technology never stands still. We encourage continuous learning, experimentation, and the courage to explore what comes next.",
-                Icon: Sparkles,
-                rotateY: -10
-              }
-            ].map((card, i) => (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {cultureCards.map((card, i) => (
               <motion.div
                 key={card.num}
-                initial={{ opacity: 0, y: 30, rotateY: card.rotateY }}
-                whileInView={{ opacity: 1, y: 0, rotateY: card.rotateY }}
+                initial={{ opacity: 0, y: 24 }}
+                whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
-                transition={{ duration: 0.8, delay: (i % 5) * 0.1, ease: "easeOut" }}
-                whileHover={{ rotateY: 0, scale: 1.05, y: -10, z: 20 }}
-                className="relative flex flex-col min-h-[400px] group"
-                style={{ transformStyle: "preserve-3d" }}
+                transition={{ duration: 0.7, delay: i * 0.08, ease: [0.16, 1, 0.3, 1] }}
               >
-                {/* 1. Layered shapes behind the card (subtle glass depth) */}
-                <div className="absolute -inset-4 bg-white/[0.02] blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-700" style={{ transform: "translateZ(-20px)" }} />
-                <div className="absolute -top-6 -right-6 w-32 h-32 bg-white/[0.04] blur-2xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-700" style={{ transform: "translateZ(-10px)" }} />
-                
-                {/* 2. Main Glass Surface & Glow */}
-                <div className="absolute inset-0 bg-black/40 backdrop-blur-2xl border border-white/10 rounded-2xl overflow-hidden transition-all duration-500 ease-out shadow-[0_15px_30px_rgba(0,0,0,0.8)] group-hover:border-white/30 group-hover:bg-white/[0.03] group-hover:shadow-[0_0_40px_rgba(255,255,255,0.05),_0_20px_50px_rgba(0,0,0,0.9)]" />
-                
-                {/* 3. Soft inner highlight along the top/left edges */}
-                <div className="absolute inset-0 rounded-2xl shadow-[inset_0_1px_1px_rgba(255,255,255,0.2),inset_1px_0_1px_rgba(255,255,255,0.1)] pointer-events-none transition-opacity duration-500 group-hover:opacity-100 opacity-60" />
-
-                {/* 4. Moving light reflection effect */}
-                <div className="absolute inset-0 overflow-hidden rounded-2xl pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-700">
-                  <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/10 to-transparent -translate-x-[150%] group-hover:translate-x-[150%] transition-transform duration-[1.5s] ease-in-out" />
-                </div>
-                
-                {/* Content Container (Elevated via translateZ) */}
-                <div className="relative z-10 flex-1 flex flex-col p-8 md:p-10 transition-transform duration-500 group-hover:translate-z-[40px]" style={{ transform: "translateZ(25px)" }}>
-                  <div className="flex justify-end items-start mb-10">
-                    <span className="text-xl text-white/40 group-hover:text-white/90 font-light tracking-widest transition-colors duration-500">{card.num}</span>
+                <TiltCard
+                  maxTilt={5}
+                  className="glass-panel rounded-2xl p-7 md:p-8 min-h-[290px] flex flex-col justify-between group hover:border-white/40 transition-colors duration-500"
+                >
+                  <div>
+                    <div className="flex justify-between items-center mb-8">
+                      <card.Icon size={18} className="text-white" />
+                      <span className="text-xs font-mono text-muted group-hover:text-white transition-colors tracking-widest">
+                        {card.num}
+                      </span>
+                    </div>
+                    <h3 className="text-xs font-mono text-white uppercase tracking-[0.2em] mb-3.5 font-semibold">
+                      {card.title}
+                    </h3>
+                    <p className="text-smoke text-[14px] leading-relaxed group-hover:text-white/90 transition-colors">
+                      {card.text}
+                    </p>
                   </div>
-                  
-                  <h3 className="text-sm text-white uppercase tracking-[0.2em] mb-5 font-semibold drop-shadow-md">{card.title}</h3>
-                  <p className="text-smoke/80 text-[14px] leading-relaxed flex-1 group-hover:text-white transition-colors duration-500">{card.text}</p>
-                </div>
+                </TiltCard>
               </motion.div>
             ))}
           </div>
 
-          <div className="mt-16 md:mt-24 text-center">
-            <h3 className="font-display text-3xl md:text-5xl tracking-crush leading-[0.95] mb-4">Different minds. One direction.</h3>
-            <p className="text-smoke text-lg leading-relaxed max-w-2xl mx-auto">We bring together engineers, researchers, designers, and creators to build ideas that matter.</p>
+          <div className="mt-16 text-center">
+            <h3 className="font-display text-2xl md:text-4xl tracking-crush leading-[0.98] mb-3 text-white">
+              Different minds. One direction.
+            </h3>
+            <p className="text-smoke text-base md:text-lg leading-relaxed max-w-2xl mx-auto">
+              We bring together engineers, researchers, designers, and creators to build ideas that
+              matter.
+            </p>
           </div>
         </div>
       </section>
@@ -186,7 +176,12 @@ export default function Careers() {
 }
 
 function JobDrawer({ job, onClose }) {
-  const { register, handleSubmit, formState: { isSubmitting }, reset } = useForm({ defaultValues: { position: job.title } });
+  const {
+    register,
+    handleSubmit,
+    formState: { isSubmitting },
+    reset,
+  } = useForm({ defaultValues: { position: job.title } });
   const [resumeUrl, setResumeUrl] = useState("");
   const [resumeName, setResumeName] = useState("");
   const [uploading, setUploading] = useState(false);
@@ -200,7 +195,9 @@ function JobDrawer({ job, onClose }) {
     const fd = new FormData();
     fd.append("file", file);
     try {
-      const { data } = await api.post("/uploads/resume", fd, { headers: { "Content-Type": "multipart/form-data" } });
+      const { data } = await api.post("/uploads/resume", fd, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
       setResumeUrl(data.url);
       setResumeName(file.name);
     } catch (err) {
@@ -213,7 +210,11 @@ function JobDrawer({ job, onClose }) {
   const onSubmit = async (values) => {
     setError("");
     try {
-      await api.post("/career-applications", { ...values, position: job.title, resume_url: resumeUrl });
+      await api.post("/career-applications", {
+        ...values,
+        position: job.title,
+        resume_url: resumeUrl,
+      });
       setSubmitted(true);
       reset();
     } catch (err) {
@@ -221,69 +222,143 @@ function JobDrawer({ job, onClose }) {
     }
   };
 
+  const reqs = Array.isArray(job.requirements) ? job.requirements : [];
+
   return (
     <motion.aside
       initial={{ x: "100%" }}
       animate={{ x: 0 }}
       exit={{ x: "100%" }}
       transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-      className="fixed inset-y-0 right-0 z-[110] w-full md:w-[720px] bg-black border-l border-graphite overflow-y-auto"
+      className="fixed inset-y-0 right-0 z-[110] w-full md:w-[680px] bg-[#0a0a0a]/95 backdrop-blur-2xl border-l border-white/[0.15] overflow-y-auto"
       data-testid="job-drawer"
     >
-      <div className="p-8 md:p-12">
-        <div className="flex items-center justify-between mb-8">
-          <div className="text-xs uppercase tracking-[0.25em] text-smoke">{job.department} · {job.location}</div>
-          <button onClick={onClose} data-testid="job-drawer-close" className="text-white"><X size={22} /></button>
+      <div className="p-8 md:p-10">
+        <div className="flex items-center justify-between mb-6">
+          <div className="text-xs font-mono uppercase tracking-[0.24em] text-smoke">
+            {job.department} · {job.location}
+          </div>
+          <button
+            onClick={onClose}
+            data-testid="job-drawer-close"
+            className="text-white hover:text-smoke transition-colors"
+          >
+            <X size={22} />
+          </button>
         </div>
 
-        <h2 className="font-display text-4xl md:text-6xl tracking-crush leading-[0.95] mb-6">{job.title}</h2>
-        <div className="flex flex-wrap gap-3 mb-8">
-          <span className="px-3 py-1 border border-graphite text-xs uppercase tracking-[0.2em]">{job.type}</span>
-          <span className="px-3 py-1 border border-graphite text-xs uppercase tracking-[0.2em]">{job.location}</span>
+        <h2 className="font-display text-3xl md:text-5xl tracking-crush leading-[0.98] mb-5 text-white">
+          {job.title}
+        </h2>
+        <div className="flex flex-wrap gap-3 mb-7">
+          <span className="px-3.5 py-1.5 rounded-full border border-white/15 bg-[#171717] text-xs font-mono uppercase tracking-[0.2em]">
+            {job.type}
+          </span>
+          <span className="px-3.5 py-1.5 rounded-full border border-white/15 bg-[#171717] text-xs font-mono uppercase tracking-[0.2em]">
+            {job.location}
+          </span>
         </div>
 
         <p className="text-smoke text-[15px] leading-relaxed mb-8">{job.description}</p>
 
-        <div className="text-xs uppercase tracking-[0.25em] text-smoke mb-4">Requirements</div>
-        <ul className="space-y-2 mb-10">
-          {(job.requirements || []).map((r, i) => (
-            <li key={i} className="text-[15px] flex gap-3">
-              <span className="text-smoke">—</span>{r}
+        <div className="text-xs font-mono uppercase tracking-[0.24em] text-smoke mb-4">
+          Requirements
+        </div>
+        <ul className="space-y-2 mb-8">
+          {reqs.map((r, i) => (
+            <li key={i} className="text-[15px] flex gap-3 text-white/90">
+              <span className="text-muted">—</span>
+              {r}
             </li>
           ))}
         </ul>
 
-        <div className="h-px bg-graphite my-10" />
+        <div className="h-px bg-white/[0.12] my-8" />
 
         {submitted ? (
-          <div className="border border-graphite p-8" data-testid="job-apply-success">
-            <Check className="mb-5" />
-            <div className="font-display text-3xl tracking-tight2 mb-3">Application submitted.</div>
+          <div className="glass-panel rounded-2xl p-8" data-testid="job-apply-success">
+            <Check className="mb-5 text-white" />
+            <div className="font-display text-2xl tracking-tight2 mb-3 text-white">
+              Application submitted.
+            </div>
             <div className="text-smoke">Thanks — our team will review and respond soon.</div>
           </div>
         ) : (
-          <form onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 md:grid-cols-2 gap-6" data-testid="job-apply-form">
-            <input {...register("full_name", { required: true })} className="editorial-input" placeholder="Full name" data-testid="career-fullname" />
-            <input {...register("email", { required: true })} type="email" className="editorial-input" placeholder="Email" data-testid="career-email" />
-            <input {...register("phone")} className="editorial-input" placeholder="Phone" data-testid="career-phone" />
-            <input {...register("linkedin")} className="editorial-input" placeholder="LinkedIn" data-testid="career-linkedin" />
-            <input {...register("experience_years")} className="editorial-input" placeholder="Years of experience" data-testid="career-experience" />
-            <input readOnly value={job.title} className="editorial-input" data-testid="career-position" />
-            <textarea {...register("cover", { required: true })} className="editorial-textarea md:col-span-2" placeholder="Why this role? What have you built?" data-testid="career-cover" />
+          <form
+            onSubmit={handleSubmit(onSubmit)}
+            className="grid grid-cols-1 md:grid-cols-2 gap-6"
+            data-testid="job-apply-form"
+          >
+            <input
+              {...register("full_name", { required: true })}
+              className="editorial-input rounded-lg"
+              placeholder="Full name"
+              data-testid="career-fullname"
+            />
+            <input
+              {...register("email", { required: true })}
+              type="email"
+              className="editorial-input rounded-lg"
+              placeholder="Email"
+              data-testid="career-email"
+            />
+            <input
+              {...register("phone")}
+              className="editorial-input rounded-lg"
+              placeholder="Phone"
+              data-testid="career-phone"
+            />
+            <input
+              {...register("linkedin")}
+              className="editorial-input rounded-lg"
+              placeholder="LinkedIn"
+              data-testid="career-linkedin"
+            />
+            <input
+              {...register("experience_years")}
+              className="editorial-input rounded-lg"
+              placeholder="Years of experience"
+              data-testid="career-experience"
+            />
+            <input
+              readOnly
+              value={job.title}
+              className="editorial-input rounded-lg"
+              data-testid="career-position"
+            />
+            <textarea
+              {...register("cover", { required: true })}
+              className="editorial-textarea rounded-xl md:col-span-2"
+              placeholder="Why this role? What have you built?"
+              data-testid="career-cover"
+            />
             <div className="md:col-span-2">
-              <label className="flex items-center gap-4 border border-dashed border-graphite p-5 cursor-pointer hover:border-white transition-colors">
-                <Upload size={18} />
+              <label className="flex items-center gap-4 border border-dashed border-white/25 rounded-xl p-5 cursor-pointer hover:border-white/70 transition-colors">
+                <Upload size={18} className="text-white" />
                 <div className="flex-1">
-                  <div className="text-sm">{resumeName || "Upload resume (PDF, DOC, DOCX)"}</div>
+                  <div className="text-sm text-white">
+                    {resumeName || "Upload resume (PDF, DOC, DOCX)"}
+                  </div>
                 </div>
-                <input type="file" className="hidden" onChange={onFile} accept=".pdf,.doc,.docx" data-testid="career-resume" />
+                <input
+                  type="file"
+                  className="hidden"
+                  onChange={onFile}
+                  accept=".pdf,.doc,.docx"
+                  data-testid="career-resume"
+                />
                 {uploading && <span className="text-smoke text-xs">Uploading…</span>}
-                {resumeUrl && <Check size={16} />}
+                {resumeUrl && <Check size={16} className="text-white" />}
               </label>
             </div>
             {error && <div className="md:col-span-2 text-red-400 text-sm">{error}</div>}
             <div className="md:col-span-2 pt-4">
-              <MagneticButton type="submit" disabled={isSubmitting} className="bg-white text-black px-8 py-4 rounded-full text-sm font-medium disabled:opacity-50" data-testid="career-submit">
+              <MagneticButton
+                type="submit"
+                disabled={isSubmitting}
+                className="btn-futuristic px-8 py-3.5 rounded-full text-sm font-medium disabled:opacity-50"
+                data-testid="career-submit"
+              >
                 {isSubmitting ? "Submitting…" : "Submit application"}
               </MagneticButton>
             </div>

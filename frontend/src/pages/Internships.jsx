@@ -1,11 +1,11 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { motion } from "framer-motion";
 import { Upload, Check } from "lucide-react";
-import SplitReveal from "../components/SplitReveal";
+import PageHero from "../components/PageHero";
 import MagneticButton from "../components/MagneticButton";
 import InternshipBenefits from "../components/InternshipBenefits";
-import { api, formatApiError, API_BASE } from "../lib/api";
+import { api, formatApiError } from "../lib/api";
 
 const FAQ = [
   {
@@ -31,7 +31,12 @@ const FAQ = [
 ];
 
 export default function Internships() {
-  const { register, handleSubmit, formState: { errors, isSubmitting }, reset } = useForm();
+  const {
+    register,
+    handleSubmit,
+    formState: { isSubmitting },
+    reset,
+  } = useForm();
   const [openFaq, setOpenFaq] = useState(0);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
@@ -47,7 +52,9 @@ export default function Internships() {
     const fd = new FormData();
     fd.append("file", file);
     try {
-      const { data } = await api.post("/uploads/resume", fd, { headers: { "Content-Type": "multipart/form-data" } });
+      const { data } = await api.post("/uploads/resume", fd, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
       setResumeUrl(data.url);
       setResumeName(file.name);
     } catch (err) {
@@ -71,47 +78,50 @@ export default function Internships() {
   };
 
   return (
-    <div className="pt-32">
-      <section className="max-w-[1600px] mx-auto px-6 md:px-10 pt-16 pb-20">
-        <div className="text-xs uppercase tracking-[0.25em] text-smoke mb-6">Internships</div>
-        <SplitReveal
-          as="h1"
-          testId="internships-title"
-          text="Learn. Build. Innovate."
-          className="font-display text-5xl md:text-8xl lg:text-[8vw] tracking-crush leading-[0.94]"
-        />
-        <p className="max-w-2xl mt-10 text-smoke text-lg leading-relaxed">
-          Build your career before graduation. Work on real research and product problems across our eight divisions,
-          mentored by senior engineers, designers, and researchers.
-        </p>
-      </section>
+    <div className="pt-28">
+      <PageHero
+        eyebrow="Internships"
+        title="Learn. Build. Innovate."
+        titleTestId="internships-title"
+        subtitle="Build your career before graduation. Work on real research and product problems across our eight divisions, mentored by senior engineers, designers, and researchers."
+        indexLabel="12-Week Cohort"
+      />
 
       <InternshipBenefits />
 
       {/* FAQ */}
-      <section className="border-t border-graphite py-24" data-testid="internship-faq">
+      <section className="border-t border-white/[0.15] py-20" data-testid="internship-faq">
         <div className="max-w-[1600px] mx-auto px-6 md:px-10 grid grid-cols-1 md:grid-cols-12 gap-10">
           <div className="md:col-span-4">
-            <div className="text-xs uppercase tracking-[0.25em] text-smoke mb-6">FAQ</div>
-            <h2 className="font-display text-4xl md:text-6xl tracking-crush leading-[0.95]">Questions we hear.</h2>
+            <div className="text-[11px] font-mono uppercase tracking-[0.28em] text-smoke mb-5 flex items-center gap-3">
+              <span className="w-5 h-px bg-white/50" /> FAQ
+            </div>
+            <h2 className="font-display text-3xl md:text-5xl tracking-crush leading-[0.98] text-white">
+              Questions we hear.
+            </h2>
           </div>
           <div className="md:col-span-8">
             {FAQ.map((item, i) => (
               <button
                 key={item.q}
+                type="button"
                 onClick={() => setOpenFaq(openFaq === i ? -1 : i)}
-                className="w-full text-left border-t border-graphite py-6 group"
+                className="w-full text-left border-t border-white/[0.12] py-5 group hover:bg-white/[0.02] px-2 transition-colors"
                 data-testid={`faq-toggle-${i}`}
               >
                 <div className="flex items-center justify-between">
-                  <div className="font-display text-xl md:text-2xl tracking-tight2 pr-6">{item.q}</div>
-                  <div className="text-smoke text-2xl">{openFaq === i ? "−" : "+"}</div>
+                  <div className="font-display text-lg md:text-xl tracking-tight2 pr-6 text-white">
+                    {item.q}
+                  </div>
+                  <div className="text-white text-xl font-mono">
+                    {openFaq === i ? "−" : "+"}
+                  </div>
                 </div>
                 {openFaq === i && (
                   <motion.div
                     initial={{ opacity: 0, height: 0 }}
                     animate={{ opacity: 1, height: "auto" }}
-                    className="mt-4 text-smoke text-[15px] leading-relaxed"
+                    className="mt-3 text-smoke text-sm md:text-[15px] leading-relaxed"
                   >
                     {item.a}
                   </motion.div>
@@ -123,67 +133,141 @@ export default function Internships() {
       </section>
 
       {/* Application form */}
-      <section className="border-t border-graphite py-24" id="apply" data-testid="internship-form-section">
+      <section
+        className="border-t border-white/[0.15] py-20"
+        id="apply"
+        data-testid="internship-form-section"
+      >
         <div className="max-w-[1600px] mx-auto px-6 md:px-10 grid grid-cols-1 md:grid-cols-12 gap-10">
           <div className="md:col-span-4">
-            <div className="text-xs uppercase tracking-[0.25em] text-smoke mb-6">Apply</div>
-            <h2 className="font-display text-4xl md:text-6xl tracking-crush leading-[0.95]">
+            <div className="text-[11px] font-mono uppercase tracking-[0.28em] text-smoke mb-5 flex items-center gap-3">
+              <span className="w-5 h-px bg-white/50" /> Apply
+            </div>
+            <h2 className="font-display text-3xl md:text-5xl tracking-crush leading-[0.98] text-white">
               Tell us about yourself.
             </h2>
-            <p className="mt-6 text-smoke text-[15px] leading-relaxed">
+            <p className="mt-5 text-smoke text-sm md:text-[15px] leading-relaxed">
               We read every application. Expect a reply within 10 business days.
             </p>
           </div>
 
-          <div className="md:col-span-8">
+          <div className="md:col-span-8 glass-panel rounded-2xl p-6 md:p-9">
             {submitted ? (
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="border border-graphite p-10 bg-surface"
+                className="p-4"
                 data-testid="internship-success"
               >
-                <Check className="mb-5" />
-                <div className="font-display text-3xl md:text-4xl tracking-tight2 mb-3">Application received.</div>
-                <div className="text-smoke">We'll be in touch soon. Meanwhile, explore our research.</div>
+                <Check className="mb-5 text-white" />
+                <div className="font-display text-2xl md:text-3xl tracking-tight2 mb-3 text-white">
+                  Application received.
+                </div>
+                <div className="text-smoke">
+                  We'll be in touch soon. Meanwhile, explore our research.
+                </div>
               </motion.div>
             ) : (
-              <form onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 md:grid-cols-2 gap-8" data-testid="internship-form">
-                <input {...register("full_name", { required: true })} className="editorial-input" placeholder="Full name" data-testid="input-fullname" />
-                <input {...register("email", { required: true })} className="editorial-input" placeholder="Email" type="email" data-testid="input-email" />
-                <input {...register("phone")} className="editorial-input" placeholder="Phone" data-testid="input-phone" />
-                <input {...register("university", { required: true })} className="editorial-input" placeholder="University" data-testid="input-university" />
-                <input {...register("program", { required: true })} className="editorial-input" placeholder="Program / Major" data-testid="input-program" />
-                <input {...register("year", { required: true })} className="editorial-input" placeholder="Year of study" data-testid="input-year" />
-                <input {...register("interest", { required: true })} className="editorial-input md:col-span-2" placeholder="Division / area of interest" data-testid="input-interest" />
-                <input {...register("portfolio")} className="editorial-input md:col-span-2" placeholder="Portfolio / GitHub / LinkedIn (optional)" data-testid="input-portfolio" />
-                <textarea {...register("cover", { required: true })} className="editorial-textarea md:col-span-2" placeholder="A short cover note — why AINTRIX, what you want to build" data-testid="input-cover" />
+              <form
+                onSubmit={handleSubmit(onSubmit)}
+                className="grid grid-cols-1 md:grid-cols-2 gap-6"
+                data-testid="internship-form"
+              >
+                <input
+                  {...register("full_name", { required: true })}
+                  className="editorial-input rounded-lg"
+                  placeholder="Full name"
+                  data-testid="input-fullname"
+                />
+                <input
+                  {...register("email", { required: true })}
+                  className="editorial-input rounded-lg"
+                  placeholder="Email"
+                  type="email"
+                  data-testid="input-email"
+                />
+                <input
+                  {...register("phone")}
+                  className="editorial-input rounded-lg"
+                  placeholder="Phone"
+                  data-testid="input-phone"
+                />
+                <input
+                  {...register("university", { required: true })}
+                  className="editorial-input rounded-lg"
+                  placeholder="University"
+                  data-testid="input-university"
+                />
+                <input
+                  {...register("program", { required: true })}
+                  className="editorial-input rounded-lg"
+                  placeholder="Program / Major"
+                  data-testid="input-program"
+                />
+                <input
+                  {...register("year", { required: true })}
+                  className="editorial-input rounded-lg"
+                  placeholder="Year of study"
+                  data-testid="input-year"
+                />
+                <input
+                  {...register("interest", { required: true })}
+                  className="editorial-input rounded-lg md:col-span-2"
+                  placeholder="Division / area of interest"
+                  data-testid="input-interest"
+                />
+                <input
+                  {...register("portfolio")}
+                  className="editorial-input rounded-lg md:col-span-2"
+                  placeholder="Portfolio / GitHub / LinkedIn (optional)"
+                  data-testid="input-portfolio"
+                />
+                <textarea
+                  {...register("cover", { required: true })}
+                  className="editorial-textarea rounded-xl md:col-span-2"
+                  placeholder="A short cover note — why AINTRIX, what you want to build"
+                  data-testid="input-cover"
+                />
 
                 <div className="md:col-span-2">
-                  <label className="flex items-center gap-4 border border-dashed border-graphite p-5 cursor-pointer hover:border-white transition-colors">
-                    <Upload size={18} />
+                  <label className="flex items-center gap-4 border border-dashed border-white/25 rounded-xl p-5 cursor-pointer hover:border-white/70 transition-colors bg-white/[0.02]">
+                    <Upload size={18} className="text-white" />
                     <div className="flex-1">
-                      <div className="text-sm">{resumeName || "Upload resume (PDF, DOC, DOCX)"}</div>
-                      <div className="text-xs text-smoke mt-1">Optional but recommended</div>
+                      <div className="text-sm text-white">
+                        {resumeName || "Upload resume (PDF, DOC, DOCX)"}
+                      </div>
+                      <div className="text-xs text-muted mt-1">Optional but recommended</div>
                     </div>
-                    <input type="file" className="hidden" onChange={onFile} accept=".pdf,.doc,.docx" data-testid="input-resume" />
+                    <input
+                      type="file"
+                      className="hidden"
+                      onChange={onFile}
+                      accept=".pdf,.doc,.docx"
+                      data-testid="input-resume"
+                    />
                     {uploading && <span className="text-smoke text-xs">Uploading…</span>}
                     {resumeUrl && <Check size={16} className="text-white" />}
                   </label>
                 </div>
 
-                {error && <div className="md:col-span-2 text-red-400 text-sm" data-testid="form-error">{error}</div>}
+                {error && (
+                  <div className="md:col-span-2 text-red-400 text-sm" data-testid="form-error">
+                    {error}
+                  </div>
+                )}
 
-                <div className="md:col-span-2 flex items-center gap-6 pt-4">
+                <div className="md:col-span-2 flex flex-wrap items-center gap-6 pt-2">
                   <MagneticButton
                     type="submit"
                     disabled={isSubmitting}
                     data-testid="internship-submit"
-                    className="bg-white text-black px-8 py-4 rounded-full text-sm font-medium disabled:opacity-50"
+                    className="btn-futuristic px-8 py-3.5 rounded-full text-sm font-medium disabled:opacity-50"
                   >
                     {isSubmitting ? "Submitting…" : "Submit application"}
                   </MagneticButton>
-                  <div className="text-xs text-smoke uppercase tracking-[0.25em]">All fields honest.</div>
+                  <div className="text-[11px] font-mono text-muted uppercase tracking-[0.24em]">
+                    All fields honest.
+                  </div>
                 </div>
               </form>
             )}

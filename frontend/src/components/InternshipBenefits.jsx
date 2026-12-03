@@ -1,6 +1,7 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { Code2, Users, FileCheck2 } from "lucide-react";
+import TiltCard from "./TiltCard";
 
 const CARDS = [
   {
@@ -28,37 +29,43 @@ const CARDS = [
 
 export default function InternshipBenefits() {
   return (
-    <section className="border-t border-graphite py-24" data-testid="internship-benefits">
+    <section className="border-t border-white/[0.15] py-20" data-testid="internship-benefits">
       <div className="max-w-[1600px] mx-auto px-6 md:px-10">
-        <div className="flex items-end justify-between mb-12 md:mb-16">
-          <div className="text-xs uppercase tracking-[0.25em] text-smoke mb-4">Why join</div>
-          <h2 className="font-display text-4xl md:text-6xl tracking-crush leading-[0.95] max-w-2xl">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
+          <div className="text-[11px] font-mono uppercase tracking-[0.28em] text-smoke flex items-center gap-3">
+            <span className="w-5 h-px bg-white/50" /> Why join
+          </div>
+          <h2 className="font-display text-3xl md:text-5xl tracking-crush leading-[0.98] max-w-2xl text-white">
             Build your career before graduation.
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {CARDS.map((card, i) => (
             <motion.div
               key={card.key}
-              initial={{ opacity: 0, y: 40 }}
+              initial={{ opacity: 0, y: 32 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.7, delay: i * 0.08 }}
-              className="group relative border border-graphite bg-black rounded-2xl p-8 md:p-10 flex flex-col h-full cursor-default"
-              data-testid={`benefit-card-${card.key}`}
             >
-              <div className="mb-6 text-white transition-all duration-500 group-hover:scale-110 group-hover:text-white">
-                <card.icon size={28} strokeWidth={1.5} />
-              </div>
+              <TiltCard
+                maxTilt={4}
+                className="group glass-panel rounded-2xl p-7 md:p-8 flex flex-col h-full cursor-default hover:border-white/40 transition-colors duration-500"
+                data-testid={`benefit-card-${card.key}`}
+              >
+                <div className="mb-5 text-white transition-transform duration-500 group-hover:scale-110">
+                  <card.icon size={24} strokeWidth={1.5} />
+                </div>
 
-              <div className="font-display text-2xl md:text-3xl tracking-tight2 leading-tight mb-4 text-white">
-                {card.title}
-              </div>
+                <div className="font-display text-xl md:text-2xl tracking-tight2 leading-tight mb-3 text-white">
+                  {card.title}
+                </div>
 
-              <div className="text-smoke text-[15px] leading-relaxed flex-1">
-                {card.description}
-              </div>
+                <div className="text-smoke text-sm md:text-[15px] leading-relaxed flex-1">
+                  {card.description}
+                </div>
+              </TiltCard>
             </motion.div>
           ))}
         </div>

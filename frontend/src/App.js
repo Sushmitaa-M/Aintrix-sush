@@ -28,10 +28,10 @@ import { useScrollSignal } from "./store/scrollStore";
 function PageWrap({ children }) {
   return (
     <motion.main
-      initial={{ opacity: 0, filter: "blur(10px)" }}
-      animate={{ opacity: 1, filter: "blur(0px)" }}
-      exit={{ opacity: 0, filter: "blur(10px)" }}
-      transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
       className="relative z-10"
     >
       {children}
@@ -62,6 +62,7 @@ export default function App() {
       wheelMultiplier: 1.0,
     });
     lenisRef.current = lenis;
+    window.__aintrixLenis = lenis;
 
     let lastY = 0;
     let rafId;
@@ -83,12 +84,14 @@ export default function App() {
     rafId = requestAnimationFrame(raf);
     return () => {
       cancelAnimationFrame(rafId);
+      if (window.__aintrixLenis === lenis) delete window.__aintrixLenis;
       lenis.destroy();
     };
   }, [location.pathname, setSignal]);
 
   const isAdmin = location.pathname.startsWith("/admin");
   const isHome = location.pathname === "/";
+  const isEcosystem = location.pathname === "/ecosystem";
 
   return (
     <>
@@ -96,7 +99,7 @@ export default function App() {
       <Cursor />
       <Grain />
       {!isAdmin && <SceneAtmosphere />}
-      {isHome && <PersistentScene />}
+      {!isAdmin && !isEcosystem && <PersistentScene variant={isHome ? "story" : "ambient"} />}
       {!isAdmin && <Nav />}
       <ScrollToTop />
       <AnimatePresence mode="wait">

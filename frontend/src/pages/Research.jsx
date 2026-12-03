@@ -1,60 +1,68 @@
 import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import SplitReveal from "../components/SplitReveal";
+import PageHero from "../components/PageHero";
+import TiltCard from "../components/TiltCard";
 import { api } from "../lib/api";
 
 export default function Research() {
   const [items, setItems] = useState([]);
 
   useEffect(() => {
-    api.get("/research").then((r) => setItems(Array.isArray(r.data) ? r.data : [])).catch(() => setItems([]));
+    api
+      .get("/research")
+      .then((r) => setItems(Array.isArray(r.data) ? r.data : []))
+      .catch(() => setItems([]));
   }, []);
 
   const itemList = Array.isArray(items) ? items : [];
 
   return (
-    <div className="pt-32">
-      <section className="max-w-[1600px] mx-auto px-6 md:px-10 pt-16 pb-20">
-        <div className="text-xs uppercase tracking-[0.25em] text-smoke mb-6">Research & Innovation</div>
-        <SplitReveal
-          as="h1"
-          testId="research-title"
-          text="Research drives every innovation."
-          className="font-display text-5xl md:text-8xl lg:text-[8vw] tracking-crush leading-[0.94]"
-        />
-        <p className="max-w-2xl mt-10 text-smoke text-lg leading-relaxed">
-          A long-horizon research program spanning AI, robotics, semiconductors, creative systems
-          and sustainable food systems. We publish sparingly and share when the work is durable.
-        </p>
-      </section>
+    <div className="pt-28">
+      <PageHero
+        eyebrow="Research & Innovation"
+        title="Research drives every innovation."
+        titleTestId="research-title"
+        subtitle="A long-horizon research program spanning AI, robotics, semiconductors, creative systems and sustainable food systems. We publish sparingly and share when the work is durable."
+        indexLabel="Long-Horizon Program"
+      />
 
-      <section className="border-t border-graphite py-16" data-testid="research-list">
-        <div className="max-w-[1600px] mx-auto px-6 md:px-10 grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12">
+      <section className="border-t border-white/[0.15] py-16" data-testid="research-list">
+        <div className="max-w-[1600px] mx-auto px-6 md:px-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
           {itemList.map((r, i) => (
-            <motion.article
+            <motion.div
               key={r.id}
-              initial={{ opacity: 0, y: 40 }}
-              whileInView={{ opacity: 1, y: 0 }}
+              initial={{ opacity: 0, y: 32, filter: "blur(6px)" }}
+              whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
               viewport={{ once: true, margin: "-10%" }}
-              transition={{ duration: 0.8, delay: (i % 4) * 0.05, ease: [0.16, 1, 0.3, 1] }}
-              className="border border-graphite bg-surface overflow-hidden group"
-              data-testid={`research-card-${i}`}
+              transition={{ duration: 0.8, delay: (i % 3) * 0.06, ease: [0.16, 1, 0.3, 1] }}
             >
-              {r.cover_image && (
-                <div className="aspect-[16/9] overflow-hidden">
-                  <img
-                    src={r.cover_image}
-                    alt={r.title}
-                    className="w-full h-full object-cover grayscale contrast-125 transition-transform duration-[1400ms] group-hover:scale-105"
-                  />
+              <TiltCard
+                maxTilt={4}
+                className="glass-panel rounded-2xl overflow-hidden group h-full hover:border-white/40 transition-colors duration-500"
+                data-testid={`research-card-${i}`}
+              >
+                {r.cover_image && (
+                  <div className="aspect-[16/10] overflow-hidden relative bg-[#0a0a0a]">
+                    <img
+                      src={r.cover_image}
+                      alt={r.title}
+                      loading="lazy"
+                      className="w-full h-full object-cover grayscale contrast-125 transition-all duration-[1300ms] group-hover:scale-105 group-hover:contrast-150"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#111111] via-transparent to-transparent opacity-80" />
+                  </div>
+                )}
+                <div className="p-6 md:p-7 relative z-10">
+                  <div className="text-[10px] font-mono uppercase tracking-[0.26em] text-muted mb-2.5">
+                    {r.domain}
+                  </div>
+                  <h3 className="font-display text-xl md:text-2xl tracking-tight2 leading-[1.15] mb-3 text-white">
+                    {r.title}
+                  </h3>
+                  <p className="text-smoke text-sm leading-relaxed">{r.summary}</p>
                 </div>
-              )}
-              <div className="p-8">
-                <div className="text-[10px] uppercase tracking-[0.3em] text-smoke mb-3">{r.domain}</div>
-                <h3 className="font-display text-2xl md:text-3xl tracking-tight2 leading-[1.1] mb-4">{r.title}</h3>
-                <p className="text-smoke text-[15px] leading-relaxed">{r.summary}</p>
-              </div>
-            </motion.article>
+              </TiltCard>
+            </motion.div>
           ))}
           {itemList.length === 0 && (
             <div className="col-span-full text-smoke text-sm">No research posts yet.</div>
@@ -63,20 +71,46 @@ export default function Research() {
       </section>
 
       {/* Roadmap */}
-      <section className="border-t border-graphite py-24 md:py-32 mt-16">
+      <section className="border-t border-white/[0.15] py-20 md:py-24 mt-6">
         <div className="max-w-[1600px] mx-auto px-6 md:px-10">
-          <div className="text-xs uppercase tracking-[0.25em] text-smoke mb-10">Roadmap</div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div className="text-[11px] font-mono uppercase tracking-[0.28em] text-smoke mb-10 flex items-center gap-3">
+            <span className="w-5 h-px bg-white/50" /> Roadmap
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {[
-              { year: "2026", title: "First custom silicon tape-out", body: "Domain-specific accelerator for edge inference." },
-              { year: "2027", title: "AI foundation model release", body: "Multi-modal reasoning across product surfaces." },
-              { year: "2028", title: "Sustainable food pilot expansion", body: "Vertical cultivation across multiple cities." },
-            ].map((r) => (
-              <div key={r.year} className="border-t border-graphite pt-6">
-                <div className="font-display text-5xl tracking-crush">{r.year}</div>
-                <div className="mt-4 font-display text-2xl tracking-tight2">{r.title}</div>
-                <div className="mt-3 text-smoke text-sm">{r.body}</div>
-              </div>
+              {
+                year: "2026",
+                title: "First custom silicon tape-out",
+                body: "Domain-specific accelerator for edge inference.",
+              },
+              {
+                year: "2027",
+                title: "AI foundation model release",
+                body: "Multi-modal reasoning across product surfaces.",
+              },
+              {
+                year: "2028",
+                title: "Sustainable food pilot expansion",
+                body: "Vertical cultivation across multiple cities.",
+              },
+            ].map((r, idx) => (
+              <motion.div
+                key={r.year}
+                initial={{ opacity: 0, y: 24 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.7, delay: idx * 0.08 }}
+              >
+                <TiltCard maxTilt={4} className="glass-panel rounded-2xl p-7 h-full">
+                  <div className="font-display text-4xl tracking-crush text-gradient-neural">
+                    {r.year}
+                  </div>
+                  <div className="mt-3 font-display text-xl md:text-2xl tracking-tight2 text-white">
+                    {r.title}
+                  </div>
+                  <div className="mt-2.5 text-smoke text-sm leading-relaxed">{r.body}</div>
+                </TiltCard>
+              </motion.div>
             ))}
           </div>
         </div>

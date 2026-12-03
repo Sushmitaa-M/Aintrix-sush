@@ -2,80 +2,80 @@ import React, { useRef, useEffect } from "react";
 import { useScrollSignal } from "../store/scrollStore";
 
 /**
- * SceneAtmosphere — fixed atmospheric layers behind everything.
- *  - Radial vignette that shifts with scroll
- *  - Light rays sweeping
- *  - Depth fog
- *  - Warm-cool color temperature that morphs
+ * SceneAtmosphere — fixed monochrome atmospheric layers behind everything.
+ * Deep #050505 void with subtle white/silver radial depth, architectural grid,
+ * and scroll-linked vignette.
  */
 export default function SceneAtmosphere() {
-  const orbA = useRef(null);
-  const orbB = useRef(null);
-  const raysRef = useRef(null);
+  const orbPrimary = useRef(null);
+  const orbSecondary = useRef(null);
+  const gridRef = useRef(null);
   const vignetteRef = useRef(null);
 
   useEffect(() => {
-    let raf;
-    const tick = () => {
-      const st = useScrollSignal.getState();
-      const p = Math.max(0, Math.min(1, st.progress));
-
-      if (orbA.current) {
-        orbA.current.style.transform = `translate3d(${-20 + p * 40}vw, ${-10 + p * 30}vh, 0) scale(${1 + p * 0.4})`;
-        orbA.current.style.opacity = String(0.35 + p * 0.15);
+    const apply = (progress) => {
+      const p = Math.max(0, Math.min(1, progress));
+      if (orbPrimary.current) {
+        orbPrimary.current.style.transform = `translate3d(${-12 + p * 34}vw, ${-14 + p * 26}vh, 0) scale(${1 + p * 0.3})`;
+        orbPrimary.current.style.opacity = String(0.45 - p * 0.1);
       }
-      if (orbB.current) {
-        orbB.current.style.transform = `translate3d(${30 - p * 50}vw, ${20 - p * 40}vh, 0) scale(${0.9 + p * 0.6})`;
-        orbB.current.style.opacity = String(0.25 + p * 0.35);
+      if (orbSecondary.current) {
+        orbSecondary.current.style.transform = `translate3d(${22 - p * 40}vw, ${16 - p * 30}vh, 0) scale(${0.9 + p * 0.42})`;
+        orbSecondary.current.style.opacity = String(0.3 + p * 0.2);
       }
-      if (raysRef.current) {
-        raysRef.current.style.opacity = String(0.08 + p * 0.14);
-        raysRef.current.style.transform = `rotate(${-8 + p * 22}deg)`;
+      if (gridRef.current) {
+        gridRef.current.style.opacity = String(0.04 + p * 0.04);
+        gridRef.current.style.transform = `translate3d(0, ${-p * 36}px, 0)`;
       }
       if (vignetteRef.current) {
-        const hue = 220 + p * 20; // subtle cool shift
-        vignetteRef.current.style.background = `radial-gradient(ellipse at 50% ${20 + p * 60}%, transparent 0%, hsla(${hue}, 6%, 4%, 0.55) 70%, #000 100%)`;
+        vignetteRef.current.style.background = `radial-gradient(ellipse at ${55 - p * 10}% ${28 + p * 44}%, transparent 0%, rgba(5, 5, 5, 0.52) 66%, #050505 100%)`;
       }
-
-      raf = requestAnimationFrame(tick);
     };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+
+    apply(useScrollSignal.getState().progress);
+    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) return;
+
+    const unsub = useScrollSignal.subscribe((s) => apply(s.progress));
+    return () => unsub();
   }, []);
 
   return (
     <div className="fixed inset-0 z-[1] pointer-events-none overflow-hidden" data-testid="scene-atmosphere">
-      {/* Moving gradient orbs = ambient light "presence" */}
+      {/* Subtle silver atmospheric glow */}
       <div
-        ref={orbA}
-        className="absolute w-[70vw] h-[70vw] rounded-full blur-[110px]"
+        ref={orbPrimary}
+        className="absolute w-[64vw] h-[64vw] rounded-full"
         style={{
-          left: "-10vw",
-          top: "-10vh",
-          background: "radial-gradient(circle, rgba(255,255,255,0.10) 0%, transparent 65%)",
-          transition: "opacity 800ms ease",
-        }}
-      />
-      <div
-        ref={orbB}
-        className="absolute w-[60vw] h-[60vw] rounded-full blur-[120px]"
-        style={{
-          right: "-10vw",
-          bottom: "-10vh",
-          background: "radial-gradient(circle, rgba(255,255,255,0.08) 0%, transparent 60%)",
-          transition: "opacity 800ms ease",
+          left: "-8vw",
+          top: "-18vh",
+          background:
+            "radial-gradient(circle, rgba(255,255,255,0.07) 0%, rgba(176,176,176,0.025) 42%, transparent 68%)",
         }}
       />
 
-      {/* Light rays — sweeping diagonal bands */}
+      {/* Secondary soft white/gray depth */}
       <div
-        ref={raysRef}
-        className="absolute inset-0"
+        ref={orbSecondary}
+        className="absolute w-[56vw] h-[56vw] rounded-full"
         style={{
+          right: "-12vw",
+          bottom: "-14vh",
           background:
-            "repeating-linear-gradient(90deg, transparent 0px, transparent 60px, rgba(255,255,255,0.02) 60px, rgba(255,255,255,0.02) 61px)",
-          transformOrigin: "center",
-          transition: "opacity 600ms ease",
+            "radial-gradient(circle, rgba(255,255,255,0.055) 0%, rgba(140,140,140,0.02) 42%, transparent 68%)",
+        }}
+      />
+
+      {/* Architectural coordinate grid */}
+      <div
+        ref={gridRef}
+        className="absolute inset-0 opacity-[0.04]"
+        style={{
+          backgroundImage:
+            "linear-gradient(to right, rgba(255,255,255,0.16) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.16) 1px, transparent 1px)",
+          backgroundSize: "96px 96px",
+          maskImage: "radial-gradient(ellipse at 50% 45%, black 20%, transparent 80%)",
+          WebkitMaskImage: "radial-gradient(ellipse at 50% 45%, black 20%, transparent 80%)",
         }}
       />
 

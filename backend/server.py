@@ -6,12 +6,16 @@ from dotenv import load_dotenv
 load_dotenv()
 
 import os
+import re
 import io
 import uuid
+import asyncio
+import sqlite3
 import bcrypt
 import jwt as pyjwt
 from datetime import datetime, timezone, timedelta
 from typing import Optional, List
+from urllib.parse import quote
 import json
 
 from fastapi import FastAPI, APIRouter, HTTPException, Depends, Request, UploadFile, File
@@ -30,13 +34,275 @@ from reportlab.pdfgen import canvas as pdfcanvas
 # -----------------------------------------------------------------------------
 # Config
 # -----------------------------------------------------------------------------
-DATABASE_URL = os.environ["DATABASE_URL"]
-JWT_SECRET = os.environ["JWT_SECRET"]
+DATABASE_URL = os.environ.get("DATABASE_URL", "")
+JWT_SECRET = os.environ.get("JWT_SECRET", "aintrix-dev-secret-key-change-in-production-2026")
 JWT_ALG = "HS256"
 ACCESS_TTL_MIN = 60 * 24  # 24h
+LOCAL_SQLITE_PATH = os.path.join(os.path.dirname(__file__), "local.db")
 
-# Database connection pool
+# Database state
 db_pool: Optional[asyncpg.Pool] = None
+sqlite_conn: Optional[sqlite3.Connection] = None
+sqlite_lock = asyncio.Lock()
+
+
+def _normalize_postgres_url(url: str) -> str:
+    """URL-encode unescaped special characters (like '@') in the password portion."""
+    if not url or "://" not in url or "@" not in url:
+        return url
+    scheme, rest = url.split("://", 1)
+    userinfo, hostpart = rest.rsplit("@", 1)
+    if ":" in userinfo:
+        user, password = userinfo.split(":", 1)
+        # Only quote if password appears unescaped (contains raw '@' or '!' etc. without '%')
+        if "@" in password or ("%" not in password and any(c in password for c in "!#$&'()*+,/:;=?@[]")):
+            password = quote(password, safe="")
+        userinfo = f"{user}:{password}"
+    return f"{scheme}://{userinfo}@{hostpart}"
+
+
+class SQLiteAdapter:
+    """Asyncpg-compatible wrapper over sqlite3 for seamless local development."""
+
+    def __init__(self, conn: sqlite3.Connection, lock: asyncio.Lock):
+        self._conn = conn
+        self._lock = lock
+
+    @staticmethod
+    def _prepare(query: str, args: tuple):
+        ordered_args = []
+
+        def _repl(match):
+            idx = int(match.group(1)) - 1
+            val = args[idx]
+            if isinstance(val, datetime):
+                val = val.isoformat()
+            elif isinstance(val, bool):
+                val = int(val)
+            ordered_args.append(val)
+            return "?"
+
+        sql = re.sub(r"\$(\d+)", _repl, query)
+        return sql, tuple(ordered_args)
+
+    async def fetch(self, query: str, *args):
+        sql, params = self._prepare(query, args)
+        async with self._lock:
+            cur = self._conn.execute(sql, params)
+            rows = cur.fetchall()
+            if sql.lstrip().upper().startswith(("INSERT", "UPDATE", "DELETE")):
+                self._conn.commit()
+            return rows
+
+    async def fetchrow(self, query: str, *args):
+        sql, params = self._prepare(query, args)
+        async with self._lock:
+            cur = self._conn.execute(sql, params)
+            row = cur.fetchone()
+            if sql.lstrip().upper().startswith(("INSERT", "UPDATE", "DELETE")):
+                self._conn.commit()
+            return row
+
+    async def fetchval(self, query: str, *args):
+        row = await self.fetchrow(query, *args)
+        if row is None:
+            return None
+        return row[0]
+
+    async def execute(self, query: str, *args):
+        sql, params = self._prepare(query, args)
+        async with self._lock:
+            cur = self._conn.execute(sql, params)
+            self._conn.commit()
+            return cur.rowcount
+
+
+def _init_local_sqlite(path: str) -> sqlite3.Connection:
+    conn = sqlite3.connect(path, check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    conn.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            email TEXT UNIQUE NOT NULL,
+            password_hash TEXT NOT NULL,
+            name TEXT,
+            role TEXT NOT NULL DEFAULT 'user',
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE TABLE IF NOT EXISTS articles (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            slug TEXT UNIQUE NOT NULL,
+            category TEXT NOT NULL,
+            excerpt TEXT NOT NULL,
+            body TEXT NOT NULL,
+            cover_image TEXT,
+            author TEXT DEFAULT 'AINTRIX Editorial',
+            published INTEGER DEFAULT 0,
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+            published_at TEXT
+        );
+        CREATE TABLE IF NOT EXISTS jobs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            department TEXT NOT NULL,
+            location TEXT NOT NULL,
+            type TEXT NOT NULL,
+            description TEXT NOT NULL,
+            requirements TEXT DEFAULT '[]',
+            published INTEGER DEFAULT 1,
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE TABLE IF NOT EXISTS research (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            domain TEXT NOT NULL,
+            summary TEXT NOT NULL,
+            body TEXT NOT NULL,
+            cover_image TEXT,
+            published INTEGER DEFAULT 1,
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE TABLE IF NOT EXISTS contacts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            email TEXT NOT NULL,
+            company TEXT,
+            subject TEXT,
+            message TEXT NOT NULL,
+            status TEXT DEFAULT 'new',
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE TABLE IF NOT EXISTS investor_leads (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            email TEXT NOT NULL,
+            company TEXT,
+            role TEXT,
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE TABLE IF NOT EXISTS internships (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            full_name TEXT NOT NULL,
+            email TEXT NOT NULL,
+            phone TEXT,
+            university TEXT NOT NULL,
+            program TEXT NOT NULL,
+            year TEXT NOT NULL,
+            interest TEXT NOT NULL,
+            portfolio TEXT,
+            cover TEXT NOT NULL,
+            resume_url TEXT,
+            status TEXT DEFAULT 'new',
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE TABLE IF NOT EXISTS career_applications (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            full_name TEXT NOT NULL,
+            email TEXT NOT NULL,
+            phone TEXT,
+            position TEXT NOT NULL,
+            location TEXT,
+            experience_years TEXT,
+            linkedin TEXT,
+            cover TEXT NOT NULL,
+            resume_url TEXT,
+            status TEXT DEFAULT 'new',
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP
+        );
+        """
+    )
+
+    admin_email = os.environ.get("ADMIN_EMAIL", "admin@aintrix.com").lower().strip()
+    admin_password = os.environ.get("ADMIN_PASSWORD", "Aintrix@111!")
+    pw_hash = bcrypt.hashpw(admin_password.encode(), bcrypt.gensalt()).decode()
+    existing_admin = conn.execute("SELECT id, password_hash FROM users WHERE email = ?", (admin_email,)).fetchone()
+    if existing_admin is None:
+        conn.execute(
+            "INSERT INTO users (email, password_hash, name, role) VALUES (?, ?, ?, ?)",
+            (admin_email, pw_hash, "AINTRIX Admin", "admin"),
+        )
+    elif not bcrypt.checkpw(admin_password.encode(), existing_admin["password_hash"].encode()):
+        conn.execute(
+            "UPDATE users SET password_hash = ? WHERE email = ?",
+            (pw_hash, admin_email),
+        )
+
+    # Seed demo content from seed.sql if empty
+    if conn.execute("SELECT COUNT(*) FROM jobs").fetchone()[0] == 0:
+        demo_jobs = [
+            ("Senior AI Research Engineer", "Artificial Intelligence", "Remote / Bangalore", "Full-time",
+             "Lead applied research in foundation models, agentic systems, and multimodal reasoning across the AINTRIX AI division.",
+             json.dumps(["PhD or MS in ML / CS with 5+ years applied research", "Deep understanding of transformer architectures", "Publications at NeurIPS / ICML / ICLR preferred", "Fluent in PyTorch, JAX, or equivalent"])),
+            ("Semiconductor Design Engineer", "Semiconductor Technology", "Bangalore", "Full-time",
+             "Drive RTL to GDSII flow for AINTRIX proprietary silicon. Own architecture through tape-out.",
+             json.dumps(["Bachelors / Masters in ECE / VLSI", "6+ years RTL design, DFT, synthesis", "Experience with 7nm / 5nm nodes advantageous"])),
+            ("Creative Director — RYZE", "Creative Infrastructure", "Mumbai / Remote", "Full-time",
+             "Lead brand and creative direction across RYZE's client and internal portfolios. Editorial-first, media-native, technology-fluent.",
+             json.dumps(["10+ years brand and design leadership", "Portfolio spanning identity, motion, and product", "Comfortable in ambiguity, obsessive about craft"])),
+            ("Robotics Systems Engineer", "Robotics & Automation", "Chennai", "Full-time",
+             "Architect autonomous perception and manipulation stacks for AINTRIX robotics platforms.",
+             json.dumps(["MS in Robotics / Mechatronics", "ROS2, C++, and perception fluency", "SLAM, sensor fusion, real-time systems"])),
+            ("Full-Stack Engineer", "Information Technology", "Remote", "Full-time",
+             "Build customer-facing platforms across AINTRIX's IT and creative properties.",
+             json.dumps(["4+ years React / Node / Python", "Systems thinking, product intuition", "Bias for shipping"])),
+        ]
+        conn.executemany(
+            "INSERT INTO jobs (title, department, location, type, description, requirements, published) VALUES (?, ?, ?, ?, ?, ?, 1)",
+            demo_jobs,
+        )
+
+    if conn.execute("SELECT COUNT(*) FROM articles").fetchone()[0] == 0:
+        now_iso = datetime.now(timezone.utc).isoformat()
+        demo_articles = [
+            ("The AINTRIX Manifesto — Building the Century of Compound Innovation",
+             "aintrix-manifesto-century-of-compound-innovation", "Editorial",
+             "A future engineered across disciplines. Our commitment to a multi-sector, research-first company.",
+             "AINTRIX Global was formed from a simple premise: the next century of technology will not belong to specialists. It will belong to the organizations that can move fluidly between silicon and cinema, between models and matter.",
+             "https://images.unsplash.com/photo-1698429894841-64b7d0396aa7?crop=entropy&cs=srgb&fm=jpg&q=85",
+             "AINTRIX Editorial", 1, now_iso),
+            ("RYZE Establishes Creative Infrastructure Division",
+             "ryze-establishes-creative-infrastructure-division", "Announcements",
+             "RYZE launches as AINTRIX's dedicated brand, media, and digital ecosystem partner for long-term growth.",
+             "RYZE — established in 2024 — now sits at the intersection of technology, design, and media. Its role: shape brand narratives with the same rigor we apply to engineering.",
+             "https://images.pexels.com/photos/13978499/pexels-photo-13978499.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+             "AINTRIX Newsroom", 1, now_iso),
+            ("Semiconductor Research: Progress Toward AINTRIX Silicon",
+             "semiconductor-research-progress-aintrix-silicon", "Research",
+             "A quiet update on our multi-year silicon program — from architecture to first tape-out plans.",
+             "Since our patent work in 2022, AINTRIX has quietly built a semiconductor research group pursuing domain-specific accelerators purpose-built for our AI and robotics stacks.",
+             "https://images.unsplash.com/photo-1561972465-05c968dc2c91?crop=entropy&cs=srgb&fm=jpg&q=85",
+             "AINTRIX Research", 1, now_iso),
+        ]
+        conn.executemany(
+            "INSERT INTO articles (title, slug, category, excerpt, body, cover_image, author, published, published_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            demo_articles,
+        )
+
+    if conn.execute("SELECT COUNT(*) FROM research").fetchone()[0] == 0:
+        demo_research = [
+            ("Real-Time Spatial Perception for Autonomous Manipulation", "Robotics & Automation",
+             "Low-latency perception-to-action loops using multi-view stereo and contact-rich policy learning.",
+             "Architecture research on low-latency perception-to-action loops using multi-view stereo, contact-rich policy learning, and cost-optimized actuation.",
+             "https://images.pexels.com/photos/29054365/pexels-photo-29054365.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940"),
+            ("Custom Silicon for Edge Inference", "Semiconductor Technology",
+             "Sparse-attention accelerators targeting sub-watt edge inference for robotics and IoT.",
+             "Architecture research on quantized sparse-attention silicon with programmable dataflow — targeting AINTRIX robotics and industrial IoT.",
+             "https://images.unsplash.com/photo-1561972465-05c968dc2c91?crop=entropy&cs=srgb&fm=jpg&q=85"),
+            ("Sustainable Food Systems Pilot", "Food Systems",
+             "Vertical, closed-loop cultivation with computer-vision quality control.",
+             "A pilot program combining vertical farming, ML-driven yield forecasting, and closed-loop nutrient systems — designed to be replicable across urban centers.",
+             "https://images.unsplash.com/photo-1780273035805-9c3f782af91a?crop=entropy&cs=srgb&fm=jpg&q=85"),
+        ]
+        conn.executemany(
+            "INSERT INTO research (title, domain, summary, body, cover_image, published) VALUES (?, ?, ?, ?, ?, 1)",
+            demo_research,
+        )
+
+    conn.commit()
+    return conn
+
 
 app = FastAPI(title="AINTRIX Global API", version="2.0.0")
 api = APIRouter(prefix="/api")
@@ -53,23 +319,35 @@ app.add_middleware(
 # Database helpers
 # -----------------------------------------------------------------------------
 async def get_db():
-    """Get database connection from pool"""
-    if db_pool is None:
-        raise HTTPException(status_code=500, detail="Database not initialized")
-    async with db_pool.acquire() as conn:
-        yield conn
+    """Get database connection from pool or local SQLite fallback"""
+    if db_pool is not None:
+        async with db_pool.acquire() as conn:
+            yield conn
+        return
+    if sqlite_conn is not None:
+        yield SQLiteAdapter(sqlite_conn, sqlite_lock)
+        return
+    raise HTTPException(status_code=500, detail="Database not initialized")
 
-def serialize_record(record: asyncpg.Record) -> dict:
-    """Convert asyncpg Record to dict with proper serialization"""
+def serialize_record(record) -> dict:
+    """Convert asyncpg.Record or sqlite3.Row to dict with proper serialization"""
     if not record:
         return {}
     result = dict(record)
     for key, value in result.items():
         if isinstance(value, datetime):
             result[key] = value.isoformat()
+        elif key == "published" and isinstance(value, int):
+            result[key] = bool(value)
+        elif key == "requirements" and isinstance(value, str):
+            try:
+                parsed = json.loads(value)
+                result[key] = parsed if isinstance(parsed, list) else []
+            except Exception:
+                result[key] = []
     return result
 
-def serialize_records(records: List[asyncpg.Record]) -> List[dict]:
+def serialize_records(records) -> List[dict]:
     """Convert list of Records to list of dicts"""
     return [serialize_record(r) for r in records]
 
@@ -192,21 +470,38 @@ class JobIn(BaseModel):
 # -----------------------------------------------------------------------------
 @app.on_event("startup")
 async def on_startup():
-    global db_pool
-    db_pool = await asyncpg.create_pool(
-        DATABASE_URL,
-        min_size=2,
-        max_size=10,
-        command_timeout=60
-    )
-    print("✓ Database pool created")
+    global db_pool, sqlite_conn
+    use_sqlite = os.environ.get("USE_SQLITE", "").lower() in {"1", "true", "yes"}
+    if not use_sqlite and DATABASE_URL.startswith(("postgres://", "postgresql://")):
+        try:
+            pg_url = _normalize_postgres_url(DATABASE_URL)
+            db_pool = await asyncpg.create_pool(
+                pg_url,
+                min_size=1,
+                max_size=10,
+                command_timeout=60,
+                timeout=8,
+                statement_cache_size=0,
+            )
+            print("✓ PostgreSQL database pool created")
+            return
+        except Exception as exc:
+            print(f"! PostgreSQL connection failed ({type(exc).__name__}: {exc}); falling back to local SQLite")
+
+    sqlite_conn = _init_local_sqlite(LOCAL_SQLITE_PATH)
+    print(f"✓ Local SQLite database ready at {LOCAL_SQLITE_PATH}")
 
 @app.on_event("shutdown")
 async def on_shutdown():
-    global db_pool
+    global db_pool, sqlite_conn
     if db_pool:
         await db_pool.close()
+        db_pool = None
         print("✓ Database pool closed")
+    if sqlite_conn:
+        sqlite_conn.close()
+        sqlite_conn = None
+        print("✓ Local SQLite database closed")
 
 # -----------------------------------------------------------------------------
 # Health
@@ -219,7 +514,8 @@ async def root():
 async def health(conn = Depends(get_db)):
     # Test DB connection
     await conn.fetchval("SELECT 1")
-    return {"ok": True, "ts": now_utc().isoformat(), "db": "connected"}
+    mode = "postgres" if db_pool is not None else "sqlite"
+    return {"ok": True, "ts": now_utc().isoformat(), "db": "connected", "engine": mode}
 
 # -----------------------------------------------------------------------------
 # Auth

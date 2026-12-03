@@ -1,59 +1,77 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import { ArrowUpRight } from "lucide-react";
 
 export default function Footer() {
   return (
-    <footer className="relative border-t border-graphite mt-24 md:mt-32" data-testid="site-footer">
-      <div className="max-w-[1600px] mx-auto px-6 md:px-10 py-16 md:py-24">
+    <footer
+      className="relative border-t border-white/[0.15] bg-gradient-to-b from-transparent to-[#0a0a0a] mt-20 md:mt-28"
+      data-testid="site-footer"
+    >
+      <div className="max-w-[1600px] mx-auto px-6 md:px-10 py-14 md:py-20">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-12 md:gap-16">
           <div className="md:col-span-5">
-            <div className="font-display text-5xl md:text-7xl tracking-crush leading-[0.9]">
+            <div className="inline-flex items-center gap-2 text-[10px] font-mono uppercase tracking-[0.28em] text-smoke mb-4">
+              <span className="h-1.5 w-1.5 rounded-full bg-white" />
+              AINTRIX Global Private Limited
+            </div>
+            <div className="font-display text-4xl md:text-6xl tracking-crush leading-[0.92] text-white">
               Engineering
               <br />
-              tomorrow.
+              <span className="italic font-light text-gradient-neural">tomorrow.</span>
             </div>
-            <p className="mt-8 text-smoke max-w-md text-[15px] leading-relaxed">
+            <p className="mt-6 text-smoke max-w-md text-[14px] leading-relaxed">
               AINTRIX Global Private Limited — building intelligent technologies, creative
               infrastructure, and sustainable businesses across eight industries.
             </p>
           </div>
 
           <div className="md:col-span-2">
-            <div className="text-xs uppercase tracking-[0.2em] text-smoke mb-5">Company</div>
+            <div className="text-[11px] font-mono uppercase tracking-[0.22em] text-muted mb-5">Company</div>
             <ul className="space-y-3 text-[14px]">
-              <li><Link to="/about" className="text-white hover:text-smoke transition-colors">About</Link></li>
-              <li><Link to="/ecosystem" className="text-white hover:text-smoke transition-colors">Ecosystem</Link></li>
-              <li><Link to="/research" className="text-white hover:text-smoke transition-colors">Research</Link></li>
-              <li><Link to="/news" className="text-white hover:text-smoke transition-colors">News</Link></li>
+              <li><Link to="/about" className="text-white/90 hover:text-white transition-colors">About</Link></li>
+              <li><Link to="/ecosystem" className="text-white/90 hover:text-white transition-colors">Ecosystem</Link></li>
+              <li><Link to="/research" className="text-white/90 hover:text-white transition-colors">Research</Link></li>
+              <li><Link to="/news" className="text-white/90 hover:text-white transition-colors">News</Link></li>
             </ul>
           </div>
 
           <div className="md:col-span-2">
-            <div className="text-xs uppercase tracking-[0.2em] text-smoke mb-5">Careers</div>
+            <div className="text-[11px] font-mono uppercase tracking-[0.22em] text-muted mb-5">Careers</div>
             <ul className="space-y-3 text-[14px]">
-              <li><Link to="/careers" className="text-white hover:text-smoke transition-colors">Open Roles</Link></li>
-              <li><Link to="/internships" className="text-white hover:text-smoke transition-colors">Internships</Link></li>
-              <li><Link to="/contact" className="text-white hover:text-smoke transition-colors">Contact</Link></li>
+              <li><Link to="/careers" className="text-white/90 hover:text-white transition-colors">Open Roles</Link></li>
+              <li><Link to="/internships" className="text-white/90 hover:text-white transition-colors">Internships</Link></li>
+              <li><Link to="/contact" className="text-white/90 hover:text-white transition-colors">Contact</Link></li>
+              <li>
+                <a
+                  href="https://www.ryzeworks.tech"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-white/90 hover:text-white transition-colors"
+                >
+                  Ryzeworks <ArrowUpRight size={12} />
+                </a>
+              </li>
             </ul>
           </div>
 
           <div className="md:col-span-3">
-            <div className="text-xs uppercase tracking-[0.2em] text-smoke mb-5">Contact</div>
+            <div className="text-[11px] font-mono uppercase tracking-[0.22em] text-muted mb-5">Contact</div>
             <ul className="space-y-3 text-[14px]">
               <li className="text-white">greetings@aintrixglobal.in</li>
               <li className="text-smoke">Chennai, Tamil Nadu</li>
-              <li className="text-smoke">India</li>
+              <li className="text-muted">India</li>
             </ul>
           </div>
         </div>
 
-        <div className="mt-16 pt-8 border-t border-graphite flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-          <div className="text-xs uppercase tracking-[0.2em] text-smoke">
+        <div className="mt-14 pt-8 border-t border-white/[0.15] flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-muted">
             © {new Date().getFullYear()} AINTRIX Global Private Limited — All Rights Reserved
           </div>
-          <div className="flex items-center gap-6 text-xs uppercase tracking-[0.2em] text-smoke">
-            <a href="#" className="hover:text-white transition-colors">Privacy</a>
-            <a href="#" className="hover:text-white transition-colors">Terms</a>
+          <div className="flex items-center gap-6 text-[11px] font-mono uppercase tracking-[0.2em] text-muted">
+            <a href="#top" className="hover:text-white transition-colors">Privacy</a>
+            <a href="#top" className="hover:text-white transition-colors">Terms</a>
             <Link to="/admin/login" data-testid="footer-admin-link" className="hover:text-white transition-colors">Admin</Link>
           </div>
         </div>

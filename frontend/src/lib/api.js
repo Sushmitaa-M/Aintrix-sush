@@ -5,7 +5,7 @@ export const API_BASE = `${BACKEND}/api`;
 
 export const api = axios.create({
   baseURL: API_BASE,
-  timeout: 30000,
+  timeout: 60000,
 });
 
 api.interceptors.request.use((config) => {
@@ -15,6 +15,12 @@ api.interceptors.request.use((config) => {
 });
 
 export function formatApiError(err) {
+  if (err?.code === "ECONNABORTED" || /timeout/i.test(err?.message || "")) {
+    return "Request timed out — the backend server did not respond in time. Please check that the API server is running.";
+  }
+  if (!err?.response && err?.message === "Network Error") {
+    return "Cannot reach the backend server. Please verify the API URL and server status.";
+  }
   const detail = err?.response?.data?.detail;
   if (!detail) return err?.message || "Something went wrong";
   if (typeof detail === "string") return detail;
