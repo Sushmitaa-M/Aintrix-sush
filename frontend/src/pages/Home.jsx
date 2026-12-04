@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { ArrowUpRight, ArrowRight, Sparkles, Cpu, Brain, Layers, Orbit } from "lucide-react";
@@ -85,34 +85,6 @@ function AnimatedNumber({ value, testId }) {
   );
 }
 
-/* -------------------------------------------------- ProgressRail */
-function ProgressRail() {
-  const [p, setP] = useState(0);
-  useEffect(() => {
-    const unsub = useScrollSignal.subscribe((s) => setP(s.progress));
-    return () => unsub();
-  }, []);
-  const chapter = Math.min(7, Math.floor(p * 7) + 1);
-  return (
-    <div
-      className="fixed top-1/2 -translate-y-1/2 right-6 z-30 pointer-events-none hidden xl:flex flex-col items-end gap-3 text-[10px] font-mono uppercase tracking-[0.28em] text-muted"
-      data-testid="scroll-rail"
-    >
-      <div className="text-white/85">0{chapter}/07</div>
-      <div className="h-36 w-[1.5px] bg-white/15 rounded-full relative overflow-hidden">
-        <div
-          className="absolute inset-x-0 top-0 rounded-full bg-white"
-          style={{
-            height: `${p * 100}%`,
-            transition: "height 180ms linear",
-          }}
-        />
-      </div>
-      <div>{Math.round(p * 100).toString().padStart(2, "0")}%</div>
-    </div>
-  );
-}
-
 const DISCIPLINES = [
   {
     code: "01",
@@ -174,8 +146,6 @@ export default function Home() {
 
   return (
     <>
-      <ProgressRail />
-
       {/* ============================================================ 1. HERO */}
       <section
         ref={heroRef}
@@ -193,11 +163,6 @@ export default function Home() {
             <span className="inline-flex items-center gap-2.5" data-testid="hero-eyebrow">
               <span className="h-1.5 w-1.5 rounded-full bg-white shadow-[0_0_8px_rgba(255,255,255,0.85)]" />
               AINTRIX Global · Est. 2025
-            </span>
-            <span className="hidden md:inline-flex items-center gap-3 text-muted">
-              <span className="text-smoke">001 / 007</span>
-              <span className="h-px w-8 bg-white/20" />
-              <span>India — Global</span>
             </span>
           </div>
 
@@ -237,7 +202,7 @@ export default function Home() {
             </motion.p>
           </motion.div>
 
-          {/* Bottom CTAs + Interactive hint */}
+          {/* Bottom CTAs */}
           <motion.div
             style={{ y: heroSubY }}
             className="flex flex-col sm:flex-row sm:items-end justify-between gap-6"
@@ -263,11 +228,6 @@ export default function Home() {
               >
                 Contact <ArrowRight size={16} />
               </MagneticButton>
-            </div>
-
-            <div className="hidden md:flex items-center gap-3 text-[10px] font-mono uppercase tracking-[0.26em] text-muted">
-              <span className="h-1.5 w-1.5 rounded-full bg-white/75" />
-              Move cursor to interact with neural particles
             </div>
           </motion.div>
         </motion.div>

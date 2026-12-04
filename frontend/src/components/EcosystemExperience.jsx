@@ -31,25 +31,32 @@ function smoothstep(e0, e1, x) {
   return t * t * (3 - 2 * t);
 }
 
+const OUTRO_SPAN = 0.35;
+
 /**
- * Compute scroll morphing state across stages 0..totalDivisions (and optional outro dissolve segment).
- * Returns blend weights, scatter factor, two-layer image reveal amounts, and outro fade envelope
- * so scrolling forward/backward is seamless at every boundary.
+ * Compute scroll morphing state across stages 0..totalDivisions (and tight embedded outro dissolve).
+ * Returns blend weights, scatter factor, two-layer image reveal amounts, hud fade, and exit envelope
+ * so scrolling forward/backward is tight and seamless at every boundary.
  */
 function computeMaterializationState(p, totalDivisions, hasOutro = false) {
-  const totalSegments = hasOutro ? totalDivisions + 1 : totalDivisions;
+  const outroSpan = hasOutro ? OUTRO_SPAN : 0;
+  const totalSegments = totalDivisions + outroSpan;
   const scaled = clamp01(p) * totalSegments;
-  const seg = Math.min(totalSegments - 1, Math.floor(scaled));
+  const seg = Math.min(totalDivisions - 1, Math.floor(scaled));
   const f = scaled - seg; // 0..1 within segment
 
-  // Final outro dissolve segment (embedded Home mode): image 08 -> scattered particles -> fade to dark space
-  if (hasOutro && seg >= totalDivisions) {
+  // Tight embedded outro (scaled in [totalDivisions, totalDivisions + OUTRO_SPAN]):
+  // Title fades -> 08 dissolves into dispersing particles -> camera pulls back -> softens into next section
+  if (hasOutro && scaled >= totalDivisions) {
+    const u = clamp01((scaled - totalDivisions) / outroSpan);
     const blend =
-      f <= 0.28 ? 0 : f >= 0.90 ? 1 : easeInOutCubic((f - 0.28) / 0.62);
-    const scatter = Math.sin(blend * Math.PI) * 0.85;
-    const revealA = 1 - smoothstep(0.20, 0.56, f);
-    const exitEnv = 1 - smoothstep(0.46, 0.96, f);
-    const camOutroOffset = smoothstep(0.32, 0.96, f) * 1.65;
+      u <= 0.22 ? 0 : u >= 1.0 ? 1 : easeInOutCubic((u - 0.22) / 0.78);
+    const scatter = Math.sin(blend * Math.PI) * 0.75;
+    const revealA = 1 - smoothstep(0.14, 0.78, u);
+    const hudEnv = 1 - smoothstep(0.18, 0.72, u);
+    // Keep soft dispersing particles (~36% alpha) alive through unpinning so next section enters seamlessly
+    const exitEnv = 1 - 0.64 * smoothstep(0.35, 1.0, u);
+    const camOutroOffset = smoothstep(0.20, 1.0, u) * 1.15;
 
     return {
       idxA: totalDivisions,
@@ -59,9 +66,11 @@ function computeMaterializationState(p, totalDivisions, hasOutro = false) {
       revealA,
       revealB: 0,
       settledStage: totalDivisions,
-      textVisible: f < 0.22,
+      textVisible: u < 0.22,
+      hudEnv,
       exitEnv,
       camOutroOffset,
+      divisionProgress: 1,
     };
   }
 
@@ -103,8 +112,10 @@ function computeMaterializationState(p, totalDivisions, hasOutro = false) {
     revealB,
     settledStage,
     textVisible,
+    hudEnv: 1,
     exitEnv: 1,
     camOutroOffset: 0,
+    divisionProgress: clamp01(scaled / totalDivisions),
   };
 }
 
@@ -206,6 +217,7 @@ export default function EcosystemExperience({
   const textShownRef = useRef(true);
   const isVisibleRef = useRef(mode === "page");
   const entryEnvRef = useRef(mode === "page" ? 1 : 0);
+  const particleEnvRef = useRef(mode === "page" ? 1 : 0);
 
   const prefersReduced = useMemo(() => {
     if (typeof window === "undefined") return false;
@@ -218,9 +230,16 @@ export default function EcosystemExperience({
     if (!el) return;
 
     if (mode === "page") {
-      setSignal({ ecosystemActive: true, ecosystemSuppression: 1 });
+      setSignal({
+        ecosystemActive: true,
+        ecosystemSuppression: 1,
+        ecosystemStage: 0,
+        ecosystemTotal: DIVISIONS.length,
+        ecosystemProgress: 0,
+      });
       isVisibleRef.current = true;
       entryEnvRef.current = 1;
+      particleEnvRef.current = 1;
     }
 
     const updateEnvelopeAndState = (p) => {
@@ -237,48 +256,68 @@ export default function EcosystemExperience({
         setTextShown(stState.textVisible);
       }
 
-      if (mode === "embedded") {
-        const rect = el.getBoundingClientRect();
-        const vh = window.innerHeight || 900;
-        let entryEnv = 1;
-        let suppression = 1;
-
-        if (rect.top > 0) {
-          const entryT = clamp01(1 - rect.top / (vh * 0.92));
-          entryEnv = smoothstep(0.04, 0.96, entryT);
-          suppression = smoothstep(0.25, 0.85, entryT);
-        } else if (hasOutro) {
-          suppression = stState.exitEnv;
-        }
-
-        if (rect.bottom <= vh * 0.15) {
-          entryEnv = 0;
-          suppression = 0;
-        }
-
-        entryEnvRef.current = entryEnv;
-        const stageOpacity = clamp01(entryEnv * stState.exitEnv);
-        const activeNow = rect.top < vh * 0.92 && rect.bottom > vh * 0.1 && stageOpacity > 0.006;
-        isVisibleRef.current = activeNow;
-
+      if (mode === "page") {
         setSignal({
-          ecosystemActive: activeNow,
-          ecosystemSuppression: activeNow ? suppression : 0,
+          ecosystemActive: true,
+          ecosystemSuppression: 1,
+          ecosystemStage: stState.settledStage,
+          ecosystemTotal: DIVISIONS.length,
+          ecosystemProgress: stState.divisionProgress,
         });
+        return;
+      }
 
-        if (hudWrapRef.current) {
-          hudWrapRef.current.style.opacity = String(stageOpacity);
-        }
-        if (stickyStageRef.current) {
-          if (stageOpacity < 0.99) {
-            stickyStageRef.current.style.WebkitMaskImage =
-              "linear-gradient(to bottom, transparent 0%, black 18%, black 82%, transparent 100%)";
-            stickyStageRef.current.style.maskImage =
-              "linear-gradient(to bottom, transparent 0%, black 18%, black 82%, transparent 100%)";
-          } else {
-            stickyStageRef.current.style.WebkitMaskImage = "none";
-            stickyStageRef.current.style.maskImage = "none";
-          }
+      const rect = el.getBoundingClientRect();
+      const vh = window.innerHeight || 900;
+      let entryEnv = 1;
+      let suppression = 1;
+
+      if (rect.top > 0) {
+        const entryT = clamp01(1 - rect.top / (vh * 0.92));
+        entryEnv = smoothstep(0.04, 0.96, entryT);
+        suppression = smoothstep(0.25, 0.85, entryT);
+      }
+
+      const postExitEnv =
+        rect.bottom < vh ? smoothstep(vh * 0.04, vh * 0.98, rect.bottom) : 1;
+
+      if (rect.top <= 0 && hasOutro) {
+        suppression = clamp01(stState.exitEnv * postExitEnv);
+      }
+      if (rect.bottom <= vh * 0.04) {
+        entryEnv = 0;
+        suppression = 0;
+      }
+
+      entryEnvRef.current = entryEnv;
+      const particleEnv = clamp01(entryEnv * stState.exitEnv * postExitEnv);
+      const uiEnv = clamp01(entryEnv * stState.hudEnv * postExitEnv);
+      particleEnvRef.current = particleEnv;
+
+      const activeNow =
+        rect.top < vh * 0.92 && rect.bottom > vh * 0.04 && particleEnv > 0.006;
+      isVisibleRef.current = activeNow;
+
+      setSignal({
+        ecosystemActive: activeNow,
+        ecosystemSuppression: activeNow ? suppression : 0,
+        ecosystemStage: stState.settledStage,
+        ecosystemTotal: DIVISIONS.length,
+        ecosystemProgress: stState.divisionProgress,
+      });
+
+      if (hudWrapRef.current) {
+        hudWrapRef.current.style.opacity = String(uiEnv);
+      }
+      if (stickyStageRef.current) {
+        if (particleEnv < 0.99 || uiEnv < 0.99) {
+          stickyStageRef.current.style.WebkitMaskImage =
+            "linear-gradient(to bottom, transparent 0%, black 18%, black 82%, transparent 100%)";
+          stickyStageRef.current.style.maskImage =
+            "linear-gradient(to bottom, transparent 0%, black 18%, black 82%, transparent 100%)";
+        } else {
+          stickyStageRef.current.style.WebkitMaskImage = "none";
+          stickyStageRef.current.style.maskImage = "none";
         }
       }
     };
@@ -616,7 +655,7 @@ export default function EcosystemExperience({
 
       syncStageBuffers(idxA, idxB);
 
-      const masterEnv = clamp01(entryEnvRef.current * exitEnv);
+      const masterEnv = mode === "page" ? 1 : particleEnvRef.current;
 
       // Update GPU particle morphing uniforms
       ptMat.uniforms.uBlend.value = blend;
@@ -628,9 +667,10 @@ export default function EcosystemExperience({
       ptMat.uniforms.uAlpha.value = lerp(0.76, 0.34, maxReveal) * masterEnv;
       dustMat.opacity = 0.22 * masterEnv;
 
-      // Layer B texture reveal uniforms
-      matImgA.uniforms.uReveal.value = idxA === 0 ? 0 : revealA * masterEnv;
-      matImgB.uniforms.uReveal.value = idxB === 0 ? 0 : revealB * masterEnv;
+      // Layer B texture reveal uniforms (image dissolves gracefully into particles during outro)
+      const imgEntry = mode === "page" ? 1 : entryEnvRef.current;
+      matImgA.uniforms.uReveal.value = idxA === 0 ? 0 : revealA * imgEntry;
+      matImgB.uniforms.uReveal.value = idxB === 0 ? 0 : revealB * imgEntry;
 
       // Scroll-driven camera zoom-in when resolved, pull-back during transitions/entry/outro (ZERO hover!)
       const getTargetX = (stIdx) => {
@@ -720,13 +760,13 @@ export default function EcosystemExperience({
     const rect = el.getBoundingClientRect();
     const docTop = window.scrollY + rect.top;
     const scrollable = Math.max(1, el.offsetHeight - window.innerHeight);
-    const totalSegments = hasOutro ? DIVISIONS.length + 1 : DIVISIONS.length;
+    const totalSegments = DIVISIONS.length + (hasOutro ? OUTRO_SPAN : 0);
     const targetNorm =
       stageIdx === 0
         ? 0.0
         : stageIdx >= DIVISIONS.length
         ? hasOutro
-          ? (DIVISIONS.length + 0.06) / totalSegments
+          ? (DIVISIONS.length + 0.02) / totalSegments
           : 0.99
         : (stageIdx + 0.14) / totalSegments;
     const targetY = docTop + targetNorm * scrollable;
@@ -791,6 +831,16 @@ export default function EcosystemExperience({
                   <p className="text-smoke text-sm md:text-base leading-relaxed max-w-xl">
                     {d.body}
                   </p>
+                  {d.venture && (
+                    <div className="mt-4 pt-3.5 border-t border-white/15">
+                      <div className="text-[10px] font-mono uppercase tracking-[0.26em] text-muted mb-1">
+                        {d.venture.label}
+                      </div>
+                      <div className="font-display text-base md:text-lg text-white">
+                        {d.venture.name}
+                      </div>
+                    </div>
+                  )}
                   {d.key === "ryze" && (
                     <a
                       href="https://www.ryzeworks.tech"
@@ -820,7 +870,7 @@ export default function EcosystemExperience({
       id={sectionId}
       data-testid={testId}
       className="relative w-full"
-      style={{ height: `${(DIVISIONS.length + 1) * 100}vh` }}
+      style={{ height: `${(DIVISIONS.length + (hasOutro ? 0.65 : 1)) * 100}vh` }}
     >
       {/* Hidden accessible markers preserving division test IDs */}
       <div className="sr-only">
@@ -954,6 +1004,21 @@ export default function EcosystemExperience({
                   <p className="text-smoke text-sm sm:text-base leading-relaxed">
                     {current.body}
                   </p>
+
+                  {current.venture && (
+                    <div className="mt-6 pt-5 border-t border-white/15">
+                      <div className="flex items-center gap-2.5 text-[10px] font-mono uppercase tracking-[0.28em] text-muted mb-1.5">
+                        <span className="h-1 w-1 rounded-full bg-white/75" />
+                        <span>{current.venture.label}</span>
+                      </div>
+                      <div
+                        className="font-display text-lg sm:text-xl tracking-tight2 text-white"
+                        data-testid={`ecosystem-venture-${current.key}`}
+                      >
+                        {current.venture.name}
+                      </div>
+                    </div>
+                  )}
 
                   <div className="mt-6 flex flex-wrap items-center gap-4 pointer-events-auto">
                     {current.featured && (
