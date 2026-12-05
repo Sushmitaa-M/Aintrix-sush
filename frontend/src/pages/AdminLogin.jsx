@@ -10,7 +10,7 @@ export default function AdminLogin() {
   const login = useAuth((s) => s.login);
   const token = useAuth((s) => s.token);
   const fetchMe = useAuth((s) => s.fetchMe);
-  const [email, setEmail] = useState("admin@aintrix.com");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -123,8 +123,6 @@ export default function AdminLogin() {
             </span>
             <div className="absolute inset-0 bg-gradient-to-r from-gray-100 to-white opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
           </MagneticButton>
-
-          <div className="text-xs text-smoke">Default: admin@aintrix.com · Aintrix@111!</div>
         </motion.form>
       </div>
     </div>
