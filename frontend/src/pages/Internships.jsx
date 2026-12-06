@@ -1,11 +1,13 @@
 import React, { useState } from "react";
 import { useForm } from "react-hook-form";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Upload, Check } from "lucide-react";
 import PageHero from "../components/PageHero";
 import MagneticButton from "../components/MagneticButton";
 import InternshipBenefits from "../components/InternshipBenefits";
 import { api, formatApiError } from "../lib/api";
+
+const EASE_OUT_EXPO = [0.22, 1, 0.36, 1];
 
 const FAQ = [
   {
@@ -43,6 +45,8 @@ export default function Internships() {
   const [resumeUrl, setResumeUrl] = useState("");
   const [uploading, setUploading] = useState(false);
   const [resumeName, setResumeName] = useState("");
+  const prefersReduced = useReducedMotion();
+  const viewportCfg = { once: true, amount: 0.16 };
 
   const onFile = async (e) => {
     const file = e.target.files?.[0];
@@ -90,56 +94,99 @@ export default function Internships() {
       <InternshipBenefits />
 
       {/* FAQ */}
-      <section className="border-t border-white/[0.15] py-20" data-testid="internship-faq">
+      <motion.div
+        initial={prefersReduced ? false : { opacity: 0, scaleX: 0.92 }}
+        whileInView={{ opacity: 1, scaleX: 1 }}
+        viewport={{ once: true, amount: 0.5 }}
+        transition={{ duration: 0.8, ease: EASE_OUT_EXPO }}
+        className="w-full h-px bg-white/[0.15] origin-center"
+      />
+      <section className="py-20" data-testid="internship-faq">
         <div className="max-w-[1600px] mx-auto px-6 md:px-10 grid grid-cols-1 md:grid-cols-12 gap-10">
-          <div className="md:col-span-4">
+          <motion.div
+            initial={prefersReduced ? false : { opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={viewportCfg}
+            transition={{ duration: 0.72, ease: EASE_OUT_EXPO }}
+            className="md:col-span-4"
+          >
             <div className="text-[11px] font-mono uppercase tracking-[0.28em] text-smoke mb-5 flex items-center gap-3">
               <span className="w-5 h-px bg-white/50" /> FAQ
             </div>
             <h2 className="font-display text-3xl md:text-5xl tracking-crush leading-[0.98] text-white">
               Questions we hear.
             </h2>
-          </div>
+          </motion.div>
           <div className="md:col-span-8">
-            {FAQ.map((item, i) => (
-              <button
-                key={item.q}
-                type="button"
-                onClick={() => setOpenFaq(openFaq === i ? -1 : i)}
-                className="w-full text-left border-t border-white/[0.12] py-5 group hover:bg-white/[0.02] px-2 transition-colors"
-                data-testid={`faq-toggle-${i}`}
-              >
-                <div className="flex items-center justify-between">
-                  <div className="font-display text-lg md:text-xl tracking-tight2 pr-6 text-white">
-                    {item.q}
+            {FAQ.map((item, i) => {
+              const isOpen = openFaq === i;
+              return (
+                <motion.button
+                  key={item.q}
+                  type="button"
+                  onClick={() => setOpenFaq(isOpen ? -1 : i)}
+                  initial={prefersReduced ? false : { opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={viewportCfg}
+                  transition={{ duration: 0.6, delay: i * 0.06, ease: EASE_OUT_EXPO }}
+                  className="w-full text-left border-t border-white/[0.12] py-5 group hover:bg-white/[0.03] hover:border-white/25 px-2 transition-all duration-300"
+                  data-testid={`faq-toggle-${i}`}
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="font-display text-lg md:text-xl tracking-tight2 pr-6 text-white/95 group-hover:text-white transition-colors duration-300">
+                      {item.q}
+                    </div>
+                    <div
+                      className={`text-white text-xl font-mono transition-transform duration-300 ${
+                        isOpen ? "rotate-180" : "group-hover:scale-110"
+                      }`}
+                    >
+                      {isOpen ? "−" : "+"}
+                    </div>
                   </div>
-                  <div className="text-white text-xl font-mono">
-                    {openFaq === i ? "−" : "+"}
-                  </div>
-                </div>
-                {openFaq === i && (
-                  <motion.div
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: "auto" }}
-                    className="mt-3 text-smoke text-sm md:text-[15px] leading-relaxed"
-                  >
-                    {item.a}
-                  </motion.div>
-                )}
-              </button>
-            ))}
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <motion.div
+                        initial={prefersReduced ? false : { opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: "auto" }}
+                        exit={prefersReduced ? undefined : { opacity: 0, height: 0 }}
+                        transition={{ duration: 0.35, ease: EASE_OUT_EXPO }}
+                        className="overflow-hidden"
+                      >
+                        <div className="mt-3 text-smoke text-sm md:text-[15px] leading-relaxed">
+                          {item.a}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </motion.button>
+              );
+            })}
           </div>
         </div>
       </section>
 
       {/* Application form */}
+      <motion.div
+        initial={prefersReduced ? false : { opacity: 0, scaleX: 0.92 }}
+        whileInView={{ opacity: 1, scaleX: 1 }}
+        viewport={{ once: true, amount: 0.5 }}
+        transition={{ duration: 0.8, ease: EASE_OUT_EXPO }}
+        className="w-full h-px bg-white/[0.15] origin-center"
+      />
       <section
-        className="border-t border-white/[0.15] py-20"
+        className="py-20"
         id="apply"
         data-testid="internship-form-section"
       >
         <div className="max-w-[1600px] mx-auto px-6 md:px-10 grid grid-cols-1 md:grid-cols-12 gap-10">
-          <div className="md:col-span-4">
+          <motion.div
+            initial={prefersReduced ? false : { opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={viewportCfg}
+            transition={{ duration: 0.72, ease: EASE_OUT_EXPO }}
+            className="md:col-span-4"
+          >
             <div className="text-[11px] font-mono uppercase tracking-[0.28em] text-smoke mb-5 flex items-center gap-3">
               <span className="w-5 h-px bg-white/50" /> Apply
             </div>
@@ -149,9 +196,15 @@ export default function Internships() {
             <p className="mt-5 text-smoke text-sm md:text-[15px] leading-relaxed">
               We read every application. Expect a reply within 10 business days.
             </p>
-          </div>
+          </motion.div>
 
-          <div className="md:col-span-8 glass-panel rounded-2xl p-6 md:p-9">
+          <motion.div
+            initial={prefersReduced ? false : { opacity: 0, y: 26 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={viewportCfg}
+            transition={{ duration: 0.8, delay: 0.08, ease: EASE_OUT_EXPO }}
+            className="md:col-span-8 glass-panel rounded-2xl p-6 md:p-9 relative overflow-hidden"
+          >
             {submitted ? (
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
@@ -230,8 +283,8 @@ export default function Internships() {
                 />
 
                 <div className="md:col-span-2">
-                  <label className="flex items-center gap-4 border border-dashed border-white/25 rounded-xl p-5 cursor-pointer hover:border-white/70 transition-colors bg-white/[0.02]">
-                    <Upload size={18} className="text-white" />
+                  <label className="group flex items-center gap-4 border border-dashed border-white/25 rounded-xl p-5 cursor-pointer hover:border-white/70 hover:bg-white/[0.04] transition-all duration-300 bg-white/[0.02]">
+                    <Upload size={18} className="text-white transition-transform duration-300 group-hover:-translate-y-0.5" />
                     <div className="flex-1">
                       <div className="text-sm text-white">
                         {resumeName || "Upload resume (PDF, DOC, DOCX)"}
@@ -271,7 +324,7 @@ export default function Internships() {
                 </div>
               </form>
             )}
-          </div>
+          </motion.div>
         </div>
       </section>
     </div>

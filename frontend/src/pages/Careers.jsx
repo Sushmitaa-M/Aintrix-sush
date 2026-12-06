@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useForm } from "react-hook-form";
 import { Upload, Check, X, Brain, Users, Target, Sparkles, ArrowUpRight } from "lucide-react";
 import PageHero from "../components/PageHero";
@@ -8,9 +8,13 @@ import CareersPrinciples from "../components/CareersPrinciples";
 import TiltCard from "../components/TiltCard";
 import { api, formatApiError } from "../lib/api";
 
+const EASE_OUT_EXPO = [0.22, 1, 0.36, 1];
+
 export default function Careers() {
   const [jobs, setJobs] = useState([]);
   const [activeJob, setActiveJob] = useState(null);
+  const prefersReduced = useReducedMotion();
+  const viewportCfg = { once: true, amount: 0.16 };
 
   useEffect(() => {
     api
@@ -61,9 +65,22 @@ export default function Careers() {
       <CareersPrinciples />
 
       {/* Open Roles */}
-      <section className="border-t border-white/[0.15] py-20" data-testid="jobs-list">
+      <motion.div
+        initial={prefersReduced ? false : { opacity: 0, scaleX: 0.92 }}
+        whileInView={{ opacity: 1, scaleX: 1 }}
+        viewport={{ once: true, amount: 0.5 }}
+        transition={{ duration: 0.8, ease: EASE_OUT_EXPO }}
+        className="w-full h-px bg-white/[0.15] origin-center"
+      />
+      <section className="py-20" data-testid="jobs-list">
         <div className="max-w-[1600px] mx-auto px-6 md:px-10">
-          <div className="flex items-end justify-between mb-12">
+          <motion.div
+            initial={prefersReduced ? false : { opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={viewportCfg}
+            transition={{ duration: 0.7, ease: EASE_OUT_EXPO }}
+            className="flex items-end justify-between mb-12"
+          >
             <div>
               <div className="text-[11px] font-mono uppercase tracking-[0.28em] text-smoke mb-3 flex items-center gap-3">
                 <span className="w-5 h-px bg-white/50" /> Open Roles
@@ -72,32 +89,32 @@ export default function Careers() {
                 {jobsList.length} positions open.
               </h2>
             </div>
-          </div>
+          </motion.div>
 
           <div className="border-t border-white/[0.15]">
             {jobsList.map((j, i) => (
               <motion.button
                 key={j.id}
                 onClick={() => setActiveJob(j)}
-                initial={{ opacity: 0, y: 20 }}
+                initial={prefersReduced ? false : { opacity: 0, y: 18 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.65, delay: (i % 5) * 0.05 }}
-                className="w-full text-left grid grid-cols-1 md:grid-cols-12 gap-4 py-7 px-4 border-b border-white/[0.12] group hover:bg-white/[0.04] transition-colors duration-300"
+                viewport={viewportCfg}
+                transition={{ duration: 0.65, delay: (i % 6) * 0.06, ease: EASE_OUT_EXPO }}
+                className="w-full text-left grid grid-cols-1 md:grid-cols-12 gap-4 py-7 px-4 border-b border-white/[0.12] group hover:bg-white/[0.045] hover:border-white/30 hover:pl-6 transition-all duration-300"
                 data-testid={`job-item-${i}`}
               >
-                <div className="md:col-span-5 font-display text-xl md:text-2xl tracking-tight2 leading-tight text-white">
+                <div className="md:col-span-5 font-display text-xl md:text-2xl tracking-tight2 leading-tight text-white/95 group-hover:text-white transition-colors duration-300">
                   {j.title}
                 </div>
                 <div className="md:col-span-3 text-smoke text-xs font-mono uppercase tracking-[0.2em] self-center">
                   {j.department}
                 </div>
                 <div className="md:col-span-2 text-smoke text-sm self-center">{j.location}</div>
-                <div className="md:col-span-2 flex items-center justify-between md:justify-end gap-3 text-muted group-hover:text-white text-sm self-center transition-colors">
+                <div className="md:col-span-2 flex items-center justify-between md:justify-end gap-3 text-muted group-hover:text-white text-sm self-center transition-colors duration-300">
                   <span>{j.type}</span>
                   <ArrowUpRight
                     size={16}
-                    className="text-white opacity-50 group-hover:opacity-100 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all"
+                    className="text-white opacity-50 group-hover:opacity-100 group-hover:translate-x-1 group-hover:-translate-y-1 transition-all duration-300"
                   />
                 </div>
               </motion.button>
@@ -112,53 +129,92 @@ export default function Careers() {
       </section>
 
       {/* Work Culture */}
-      <section className="border-t border-white/[0.15] py-20">
+      <motion.div
+        initial={prefersReduced ? false : { opacity: 0, scaleX: 0.92 }}
+        whileInView={{ opacity: 1, scaleX: 1 }}
+        viewport={{ once: true, amount: 0.5 }}
+        transition={{ duration: 0.8, ease: EASE_OUT_EXPO }}
+        className="w-full h-px bg-white/[0.15] origin-center"
+      />
+      <section className="py-20">
         <div className="max-w-[1600px] mx-auto px-6 md:px-10">
-          <div className="text-[11px] font-mono uppercase tracking-[0.28em] text-smoke mb-4 flex items-center gap-3">
+          <motion.div
+            initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={viewportCfg}
+            transition={{ duration: 0.6, ease: EASE_OUT_EXPO }}
+            className="text-[11px] font-mono uppercase tracking-[0.28em] text-smoke mb-4 flex items-center gap-3"
+          >
             <span className="w-5 h-px bg-white/50" /> Work Culture
-          </div>
-          <h2 className="font-display text-3xl md:text-5xl tracking-crush leading-[0.98] mb-5 text-white">
+          </motion.div>
+          <motion.h2
+            initial={prefersReduced ? false : { opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={viewportCfg}
+            transition={{ duration: 0.72, delay: 0.08, ease: EASE_OUT_EXPO }}
+            className="font-display text-3xl md:text-5xl tracking-crush leading-[0.98] mb-5 text-white"
+          >
             How we work.
-          </h2>
-          <p className="text-smoke text-base md:text-lg leading-relaxed max-w-3xl mb-14">
+          </motion.h2>
+          <motion.p
+            initial={prefersReduced ? false : { opacity: 0, y: 14 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={viewportCfg}
+            transition={{ duration: 0.72, delay: 0.16, ease: EASE_OUT_EXPO }}
+            className="text-smoke text-base md:text-lg leading-relaxed max-w-3xl mb-14"
+          >
             At AINTRIX, we believe great work comes from curious minds, meaningful collaboration,
             and the freedom to explore. We value people who think deeply, take ownership, and build
             with purpose.
-          </p>
+          </motion.p>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {cultureCards.map((card, i) => (
-              <motion.div
-                key={card.num}
-                initial={{ opacity: 0, y: 24 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.7, delay: i * 0.08, ease: [0.16, 1, 0.3, 1] }}
-              >
-                <TiltCard
-                  maxTilt={5}
-                  className="glass-panel rounded-2xl p-7 md:p-8 min-h-[290px] flex flex-col justify-between group hover:border-white/40 transition-colors duration-500"
+            {cultureCards.map((card, i) => {
+              const delay = i * 0.09;
+              return (
+                <motion.div
+                  key={card.num}
+                  initial={prefersReduced ? false : { opacity: 0, y: 26, scale: 0.98 }}
+                  whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                  viewport={viewportCfg}
+                  transition={{ duration: 0.75, delay, ease: EASE_OUT_EXPO }}
+                  className="h-full hover:-translate-y-1 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
                 >
-                  <div>
-                    <div className="flex justify-between items-center mb-8">
-                      <card.Icon size={18} className="text-white" />
-                      <span className="text-xs font-mono text-muted group-hover:text-white transition-colors tracking-widest">
-                        {card.num}
-                      </span>
+                  <TiltCard
+                    maxTilt={5}
+                    className="glass-panel rounded-2xl p-7 md:p-8 min-h-[290px] flex flex-col justify-between group hover:border-white/40 hover:shadow-[0_22px_50px_rgba(0,0,0,0.75),0_0_24px_rgba(255,255,255,0.06)] transition-all duration-500"
+                  >
+                    <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/35 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                    <div>
+                      <div className="flex justify-between items-center mb-8">
+                        <card.Icon
+                          size={18}
+                          className="text-white/90 group-hover:text-white group-hover:scale-110 transition-all duration-500"
+                        />
+                        <span className="text-xs font-mono text-muted group-hover:text-white transition-colors duration-300 tracking-widest">
+                          {card.num}
+                        </span>
+                      </div>
+                      <h3 className="text-xs font-mono text-white uppercase tracking-[0.2em] mb-3.5 font-semibold">
+                        {card.title}
+                      </h3>
+                      <p className="text-smoke text-[14px] leading-relaxed group-hover:text-white/90 transition-colors duration-300">
+                        {card.text}
+                      </p>
                     </div>
-                    <h3 className="text-xs font-mono text-white uppercase tracking-[0.2em] mb-3.5 font-semibold">
-                      {card.title}
-                    </h3>
-                    <p className="text-smoke text-[14px] leading-relaxed group-hover:text-white/90 transition-colors">
-                      {card.text}
-                    </p>
-                  </div>
-                </TiltCard>
-              </motion.div>
-            ))}
+                  </TiltCard>
+                </motion.div>
+              );
+            })}
           </div>
 
-          <div className="mt-16 text-center">
+          <motion.div
+            initial={prefersReduced ? false : { opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={viewportCfg}
+            transition={{ duration: 0.8, delay: 0.12, ease: EASE_OUT_EXPO }}
+            className="mt-16 text-center"
+          >
             <h3 className="font-display text-2xl md:text-4xl tracking-crush leading-[0.98] mb-3 text-white">
               Different minds. One direction.
             </h3>
@@ -166,11 +222,13 @@ export default function Careers() {
               We bring together engineers, researchers, designers, and creators to build ideas that
               matter.
             </p>
-          </div>
+          </motion.div>
         </div>
       </section>
 
-      {activeJob && <JobDrawer job={activeJob} onClose={() => setActiveJob(null)} />}
+      <AnimatePresence>
+        {activeJob && <JobDrawer job={activeJob} onClose={() => setActiveJob(null)} />}
+      </AnimatePresence>
     </div>
   );
 }
@@ -333,8 +391,8 @@ function JobDrawer({ job, onClose }) {
               data-testid="career-cover"
             />
             <div className="md:col-span-2">
-              <label className="flex items-center gap-4 border border-dashed border-white/25 rounded-xl p-5 cursor-pointer hover:border-white/70 transition-colors">
-                <Upload size={18} className="text-white" />
+              <label className="group flex items-center gap-4 border border-dashed border-white/25 rounded-xl p-5 cursor-pointer hover:border-white/70 hover:bg-white/[0.04] transition-all duration-300">
+                <Upload size={18} className="text-white transition-transform duration-300 group-hover:-translate-y-0.5" />
                 <div className="flex-1">
                   <div className="text-sm text-white">
                     {resumeName || "Upload resume (PDF, DOC, DOCX)"}

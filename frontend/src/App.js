@@ -5,7 +5,6 @@ import { AnimatePresence, motion } from "framer-motion";
 
 import Nav from "./components/Nav";
 import Footer from "./components/Footer";
-import Cursor from "./components/Cursor";
 import Grain from "./components/Grain";
 import Loader from "./components/Loader";
 import PersistentScene from "./components/PersistentScene";
@@ -96,7 +95,6 @@ export default function App() {
   return (
     <>
       <Loader />
-      <Cursor />
       <Grain />
       {!isAdmin && <SceneAtmosphere />}
       {!isAdmin && !isEcosystem && <PersistentScene variant={isHome ? "story" : "ambient"} />}

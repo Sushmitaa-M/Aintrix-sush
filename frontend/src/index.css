@@ -29,22 +29,7 @@ body {
 }
 
 body {
-  cursor: none;
-}
-
-@media (hover: none) and (pointer: coarse) {
-  body {
-    cursor: auto;
-  }
-  .cursor-dot,
-  .cursor-ring,
-  .cursor-aura {
-    display: none !important;
-  }
-  a,
-  button {
-    cursor: pointer !important;
-  }
+  cursor: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -59,8 +44,14 @@ body {
 }
 
 a,
-button {
-  cursor: none;
+button,
+[role="button"] {
+  cursor: pointer;
+}
+
+input,
+textarea {
+  cursor: text;
 }
 
 /* Editorial & Monochrome typography helpers */
@@ -135,142 +126,6 @@ button {
   display: inline-block;
   will-change: font-weight, opacity;
   transition: font-weight 40ms linear, opacity 200ms ease;
-}
-
-/* ============ Contextual custom cursor (monochrome) ============ */
-.cursor-aura {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 240px;
-  height: 240px;
-  border-radius: 999px;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.02) 45%, transparent 72%);
-  pointer-events: none;
-  z-index: 2;
-  will-change: transform;
-}
-
-.cursor-dot {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 7px;
-  height: 7px;
-  border-radius: 999px;
-  background: #ffffff;
-  box-shadow: 0 0 10px rgba(255, 255, 255, 0.65);
-  pointer-events: none;
-  z-index: 99999;
-  transition: width 380ms cubic-bezier(0.16, 1, 0.3, 1),
-              height 380ms cubic-bezier(0.16, 1, 0.3, 1),
-              background 260ms, opacity 260ms;
-}
-
-.cursor-ring {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 34px;
-  height: 34px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.48);
-  pointer-events: none;
-  z-index: 99998;
-  transition: width 420ms cubic-bezier(0.16, 1, 0.3, 1),
-              height 420ms cubic-bezier(0.16, 1, 0.3, 1),
-              border-color 260ms, background 260ms;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.cursor-inner {
-  width: 0;
-  height: 0;
-  border-radius: 999px;
-  background: transparent;
-  transition: width 320ms cubic-bezier(0.16, 1, 0.3, 1), height 320ms cubic-bezier(0.16, 1, 0.3, 1), background 260ms;
-}
-
-.cursor-label {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 99997;
-  font-family: "Geist Mono", monospace;
-  font-size: 10px;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  padding: 6px 12px;
-  background: rgba(17, 17, 17, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  backdrop-filter: blur(10px);
-  color: #ffffff;
-  pointer-events: none;
-  border-radius: 999px;
-  white-space: nowrap;
-  transform: translate3d(0, 0, 0);
-}
-
-/* Modes */
-.cursor-dot.mode-hover,
-.cursor-dot.mode-button {
-  width: 10px;
-  height: 10px;
-  background: #ffffff;
-}
-.cursor-ring.mode-hover,
-.cursor-ring.mode-button {
-  width: 60px;
-  height: 60px;
-  border-color: rgba(255, 255, 255, 0.85);
-  background: rgba(255, 255, 255, 0.06);
-}
-
-.cursor-dot.mode-image,
-.cursor-dot.mode-explore {
-  width: 0;
-  height: 0;
-  opacity: 0;
-}
-.cursor-ring.mode-image,
-.cursor-ring.mode-explore {
-  width: 84px;
-  height: 84px;
-  border-color: rgba(255, 255, 255, 0.8);
-  background: rgba(255, 255, 255, 0.05);
-}
-.cursor-ring.mode-image .cursor-inner,
-.cursor-ring.mode-explore .cursor-inner {
-  width: 7px;
-  height: 7px;
-  background: #ffffff;
-}
-
-.cursor-dot.mode-read,
-.cursor-dot.mode-drag {
-  width: 3px;
-  height: 28px;
-  border-radius: 2px;
-}
-.cursor-ring.mode-read {
-  width: 12px;
-  height: 44px;
-  border-radius: 6px;
-  border-color: rgba(255, 255, 255, 0.65);
-}
-
-.cursor-dot.mode-scene {
-  width: 8px;
-  height: 8px;
-  background: #ffffff;
-}
-.cursor-ring.mode-scene {
-  width: 52px;
-  height: 52px;
-  border-color: rgba(255, 255, 255, 0.42);
-  border-style: dashed;
-  background: transparent;
 }
 
 /* Section morph */

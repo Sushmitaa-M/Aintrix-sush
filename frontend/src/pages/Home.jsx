@@ -151,8 +151,6 @@ export default function Home() {
         ref={heroRef}
         className="relative min-h-[100svh] w-full overflow-hidden morph-section"
         data-testid="hero-section"
-        data-cursor="scene"
-        data-cursor-label="Hover · Move Particles"
       >
         <motion.div
           style={{ opacity: heroOpacity, filter: heroBlur }}
@@ -212,8 +210,6 @@ export default function Home() {
                 as={Link}
                 to="/ecosystem"
                 data-testid="hero-cta-explore"
-                data-cursor="button"
-                data-cursor-label="Enter ecosystem"
                 className="btn-futuristic px-7 py-3.5 rounded-full text-sm font-medium"
               >
                 Explore Ecosystem <ArrowUpRight size={16} />
@@ -222,8 +218,6 @@ export default function Home() {
                 as={Link}
                 to="/contact"
                 data-testid="hero-cta-contact"
-                data-cursor="button"
-                data-cursor-label="Get in touch"
                 className="btn-futuristic-outline px-7 py-3.5 rounded-full text-sm tracking-wide"
               >
                 Contact <ArrowRight size={16} />
@@ -523,8 +517,6 @@ export default function Home() {
               as={Link}
               to="/contact"
               data-testid="cta-contact-btn"
-              data-cursor="button"
-              data-cursor-label="Send message"
               className="btn-futuristic px-8 py-4 rounded-full text-sm font-medium"
             >
               Get in touch <ArrowUpRight size={16} />
@@ -533,8 +525,6 @@ export default function Home() {
               as={Link}
               to="/careers"
               data-testid="cta-careers-btn"
-              data-cursor="button"
-              data-cursor-label="See roles"
               className="btn-futuristic-outline px-8 py-4 rounded-full text-sm"
             >
               Join the team <ArrowRight size={16} />
